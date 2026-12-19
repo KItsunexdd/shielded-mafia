@@ -7,6 +7,8 @@ en: { other: "Русский", navPlay: "Play", title: "Catch the host lying.",
   unfinished: "This game stopped before the end, so the last checks can't pass.", uploaded: "A browser can't see the chain. Anyone can write a file, so also run the audit command and compare the promise with the one in your wallet.",
   promise: "The host's promise: {c}", mine: "Your key is in this game, at seat {s}. Counted for you: {votes}.", mineNone: "no votes", silent: "no valid ballot: {list}", rejected: "not counted, seat {s}: {why}",
   about: { real: "Six scripted players.", live: "Two seats voted through the player page from wallets of their own. A script pressed the buttons.", ai: "Five seats were AI players, bought with a shielded testnet payment." },
+  lie: "The host told you something else. It signed a memo that the game wallet never sent: {memo}", held: "The memos this browser read during the game are the ones the game wallet sent.", memoTitle: "Did the host tell you the same?", memoText: "The viewing key shows only the game's own wallet. A host could send you a second, different memo from another one. Paste a memo you received: its signature gives such a lie away.", memoCheck: "Check my memo",
+  same: "The game wallet sent exactly this memo.", lieFound: "This memo is signed by the host, but the game wallet never sent it. The host lied to you, and this memo is the proof.", foreign: "The host of this game did not sign this memo, so it proves nothing.",
   testnet: "This game was played on Zcash testnet. A browser can't confirm that, the command below can.", sim: "Simulated network: these are not Zcash transactions.", forged: "You are looking at a forged copy: one dealt role was changed.",
   broken: "This file can't be read.", brokenText: "It isn't a complete Shielded Mafia game file.",
   roles: "Replay", replay: "Step through the game with every secret open.", prev: "Back", nextStep: "Next step", deal0: "The deal", steps: "What happened", phase: "Phase", blocks: "Blocks", ballots: "Sealed ballots, now open", left: "Out", checks: "Every check", night: "Night {n}", day: "Day {n}",
@@ -20,6 +22,8 @@ ru: { other: "English", navPlay: "Играть", title: "Поймай ведущ
   unfinished: "Эта игра остановилась раньше конца, поэтому последние проверки пройти не могут.", uploaded: "Браузер не видит блокчейн. Файл может написать кто угодно, поэтому запусти и команду audit, а обещание сравни с тем, что пришло в кошелёк.",
   promise: "Обещание ведущего: {c}", mine: "Твой ключ в этой игре, место {s}. Засчитано от тебя: {votes}.", mineNone: "голосов нет", silent: "без верного голоса: {list}", rejected: "не засчитан, место {s}: {why}",
   about: { real: "Играли шесть скриптов.", live: "Два места голосовали через страницу игрока из своих кошельков. Кнопки нажимал скрипт.", ai: "Пять мест заняли ИИ, купленные за защищённый платёж в тестнете." },
+  lie: "Тебе ведущий сказал другое. Он подписал письмо, которого кошелёк игры не отправлял: {memo}", held: "Письма, которые этот браузер прочитал во время игры, отправил именно кошелёк игры.", memoTitle: "Тебе ведущий сказал то же самое?", memoText: "Ключ просмотра показывает только кошелёк игры. Ведущий мог прислать тебе второе, другое письмо с чужого кошелька. Вставь письмо, которое пришло тебе: подпись выдаст такую ложь.", memoCheck: "Проверить моё письмо",
+  same: "Кошелёк игры отправил именно это письмо.", lieFound: "Это письмо подписал ведущий, но кошелёк игры его не отправлял. Ведущий тебе соврал, и это письмо доказательство.", foreign: "Ведущий этой игры не подписывал это письмо, оно ничего не доказывает.",
   testnet: "Эта партия сыграна в тестнете Zcash. Браузер не может это подтвердить, а команда ниже может.", sim: "Сеть имитируется: это не транзакции Zcash.", forged: "Это подделанная копия: в ней изменена одна роль.",
   broken: "Файл не читается.", brokenText: "Это не полный файл игры Shielded Mafia.",
   roles: "Повтор партии", replay: "Пройди партию по шагам, когда все тайны открыты.", prev: "Назад", nextStep: "Дальше", deal0: "Раздача", steps: "Что произошло", phase: "Фаза", blocks: "Блоки", ballots: "Тайные голоса, теперь открыты", left: "Выбыл", checks: "Все проверки", night: "Ночь {n}", day: "День {n}",
@@ -61,6 +65,14 @@ function mySeat(data, r) {
   return s && t("mine", { s, votes: r.timeline.filter(x => s in x.acts).map(x => `${phaseName(x.phase)}: ${x.acts[s] ? t("seat", { s: x.acts[s] }) : t("blank")}`).join(", ") || t("mineNone") });
 }
 
+// The memos this browser read while playing: was every one of them sent by the game wallet?
+async function myMemos(data) {
+  let card; try { card = JSON.parse(localStorage.getItem("shielded-mafia-role")); } catch { /* private mode */ }
+  if (!card || card.g !== data.reveal.game) return {};
+  const memos = [card.memo, ...Object.values(card.memos || {})], found = await Promise.all(memos.map(m => ShieldedMafia.held(data, m)));
+  return { lie: memos[found.indexOf("lie")], ok: found.every(x => x === "same") };
+}
+
 async function show() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
@@ -73,9 +85,10 @@ async function show() {
   if (!r.commit) { $("result").hidden = $("cheat").hidden = true; return verdict("bad", t("broken"), current.unfinished ? t("unfinished") : t("brokenText")); }
   const failed = r.checks.filter(c => !c.ok), real = current.network === "testnet";
   const note = forged ? t("forged") : !real ? t("sim") : t(own ? "testnet" : "uploaded");
-  const promise = r.commit && t("promise", { c: r.commit }), seat = mySeat(current, r);
-  if (failed.length) verdict("bad", t("bad"), t("failed", { k: failed.length, n: r.checks.length, name: failed.slice(0, 3).map(c => checkName(c.name, lang)).join("; ") }), current.unfinished && t("unfinished"), promise, seat, note);
-  else verdict("ok", t(own ? "fair" : "consistent"), t("passed", { n: r.checks.length, winner: t(r.result + "W") }), own && T[lang].about[own], promise, seat, note);
+  const promise = r.commit && t("promise", { c: r.commit }), seat = mySeat(current, r), told = await myMemos(current);
+  if (told.lie) verdict("bad", t("bad"), t("lie", { memo: told.lie }), promise, seat, note);
+  else if (failed.length) verdict("bad", t("bad"), t("failed", { k: failed.length, n: r.checks.length, name: failed.slice(0, 3).map(c => checkName(c.name, lang)).join("; ") }), current.unfinished && t("unfinished"), promise, seat, note);
+  else verdict("ok", t(own ? "fair" : "consistent"), t("passed", { n: r.checks.length, winner: t(r.result + "W") }), own && T[lang].about[own], promise, seat, told.ok && t("held"), note);
   $("cheat").hidden = forged;
   replay = r; drawStep();
   const host = current.records.filter(x => x.dir === "out").map(x => { return [x, ShieldedMafia.parse(x.memo) || {}]; });
@@ -89,12 +102,13 @@ async function show() {
     const found = host.find(([, m]) => m.t === kind); if (!found) return [];
     const a = el("a", found[0].txid); a.href = /^[0-9a-f]{64}$/.test(found[0].txid) ? EXPLORER + found[0].txid : "#"; a.rel = "noopener noreferrer"; a.target = "_blank";
     return [row(t(label), String(found[0].height), a)]; }));
-  $("result").hidden = false;
+  $("memoResult").textContent = ""; $("result").hidden = false;
 }
 const load = (data, fake = false, ours = false) => { current = data; forged = fake; own = ours; step = 0; return show(); };
 const open = k => load(structuredClone(REAL_GAMES[k]), false, k);
 for (const k in FILES) $(k).onclick = () => open(k);
 $("file").onchange = async e => { const f = e.target.files[0]; if (!f) return; let d = {}; try { d = JSON.parse(await f.text()) || {}; } catch { /* shown as unreadable */ } load(d); e.target.value = ""; };
+$("memoCheck").onclick = async () => { const found = await ShieldedMafia.held(current, $("memo").value); $("memoResult").textContent = t(found === "lie" ? "lieFound" : found); $("memoResult").className = found === "same" ? "" : "error"; };
 $("prev").onclick = () => { step--; drawStep(); };
 $("nextStep").onclick = () => { step++; drawStep(); };
 $("cheat").onclick = () => {

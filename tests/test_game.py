@@ -1,5 +1,7 @@
 import base64
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import random
@@ -8,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from shielded_mafia import ed25519, protocol, rules, verify
+from shielded_mafia import cli, ed25519, protocol, rules, verify
 from shielded_mafia.bots import Bot
 from shielded_mafia.chain import ChainError, SimNet, ZecdWallet
 from shielded_mafia.cli import play
@@ -112,6 +114,7 @@ def cheats(data):
     yield "voting time changed later", both("C", w=9)
     yield "roster hash of another table", both("C", r="0" * 64)
     yield "second commitment", extra("C")
+    yield "a birthday that hides earlier blocks", forge(lambda d: d["reveal"].update(birthday=seed_block))
     yield "prepared another game in the same wallet", extra("C", g="0badcafe")
     yield "unsigned memo", forge(lambda d: d["records"].append({**memos(d, "P")[0][0], "txid": "e" * 64, "memo": "psst"}))
     yield "false role", one("R", role=lambda m: "citizen" if m["role"] != "citizen" else "mafia")
@@ -276,6 +279,20 @@ class Zecd(unittest.TestCase):
         wallet = self.wallet(z_listtransactions=[entries, entries, entries])
         self.assertEqual([(r["txid"], r["dir"], r["index"]) for r in wallet.history()], [("t1", "in", 1001)])
         self.assertEqual(wallet.mined_height("t2"), 7)
+
+    def test_a_host_cannot_hide_a_memo_by_not_writing_text(self):
+        entry = self.entry(txid="t2", outgoing=True, memo="ff00ff")
+        del entry["memoStr"]
+        wallet = self.wallet(z_listtransactions=[[entry]])
+        hidden = wallet.history()
+        self.assertEqual([r["memo"] for r in hidden], ["ff00ff"])
+        data = finished_game()
+        last = max(r["height"] for r in data["records"] if r["dir"] == "out")
+        data["records"].append({**hidden[0], "height": last})
+        self.assertEqual(failures(data)[0], "The game wallet wrote nothing but this game")
+
+    def test_a_pending_payment_has_no_height(self):
+        wallet = self.wallet(z_listtransactions=[[self.entry(txid="t3", status="pending", blockheight=None)]])
         self.assertIsNone(wallet.mined_height("t3"))
 
     def test_a_wallet_recognises_only_its_own_ballot_address(self):
@@ -358,6 +375,8 @@ class Audit(unittest.TestCase):
                 self.chain.block_hash = real
         self.assertEqual(failures(finished_game(1, Shaky, settle=2)), [])
         self.assertNotEqual(failures(finished_game(1, Shaky, settle=0)), [])
+        data = finished_game(1, settle=2)  # a role that moves two blocks still comes before the night
+        self.assertGreater(memos(data, "P")[0][0]["height"], memos(data, "R")[0][0]["height"] + 2)
 
     def test_garbage_files_fail_politely(self):
         data = finished_game(1)
@@ -451,6 +470,24 @@ class BrowserAudit(unittest.TestCase):
             self.assertEqual(checks, [[c["name"], c["ok"]] for c in expected])
             self.assertEqual(timeline, steps)
 
+    def test_a_lie_from_another_wallet_is_exposed_by_the_players_copy(self):
+        data = finished_game(1)
+        record, role = memos(data, "R")[0]
+        lie = dict(record)
+        resign(lie, role, role="mafia" if role["role"] != "mafia" else "citizen")
+        stranger = protocol.seal(b"s" * 32, "R", role["g"], **{k: role[k] for k in ("s", "role", "k", "b")})
+        self.assertEqual(failures(data), [])  # the viewing key can't show what the other wallet sent
+        cases = [record["memo"], f" {record['memo']}\n", lie["memo"], stranger, "hello"]
+        found = [verify.held(data, m) for m in cases]
+        self.assertEqual(found, ["same", "same", "lie", "foreign", "foreign"])
+        script = ("const{held}=require(process.argv[1]);const[d,m]=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+                  "Promise.all(m.map(x=>held(d,x))).then(r=>console.log(JSON.stringify(r)))")
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/verify.js")], input=json.dumps([data, cases]),
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(out.stdout), found, out.stderr)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual([cli.report(data, m) for m in cases[:3]], [0, 0, 1])
+
     def test_javascript_refuses_the_same_keys(self):
         good = [ed25519.public_key(bytes([n]) * 32).hex() for n in range(8)]
         torsion = ed25519._unpack(bytes.fromhex(SMALL_ORDER[4]))
@@ -491,6 +528,11 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual(shown, [])
         self.assertIn("did not sign", warning)
         self.assertEqual(page["bill"], [False, "zcash:utest1" + "q" * 60 + "?amount=0.005"])
+        first, role, second, answer, future, kept = page["stories"]
+        self.assertEqual([first, second, kept], ["", "", "citizen"])
+        self.assertTrue("two different memos" in role and "two different memos" in answer and "not been played" in future)
+        self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
+        self.assertIn("create a new one", page["till"][2])
         for case, (hint, buttons, link, role) in seen.items():
             lang, card, phase = case.split("/")
             self.assertTrue(hint and role, case)

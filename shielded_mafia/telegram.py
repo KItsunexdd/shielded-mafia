@@ -24,7 +24,7 @@ from .chain import ChainError
 from .cli import play
 from .host import Host
 from .overpay import AiBot, Overpay
-from .texts import event, say
+from .texts import event, phase_name, say
 
 
 AI_PRICE = 0.005  # TAZ per game
@@ -77,11 +77,12 @@ class Table:
         self.lock = threading.Lock()
         self.langs, self.patience = {}, 1
         self.retire, self.settle, self.overpay = retire, settle, overpay
+        self.used = {p["k"] for f in self.folder.glob("game-*.json") for p in json.loads(f.read_text())["reveal"].get("roster", [])}
         self.clear()
 
     def clear(self):
         self.chat, self.players, self.running, self.link = None, [], None, None
-        self.invoice, self.paid = None, False
+        self.invoice, self.paid, self.owner = None, False, None
         self.speakers, self.talk = {}, []  # only at tables with AI players, see run()
 
     def send(self, chat, key, **values):
@@ -134,7 +135,7 @@ class Table:
                 if private:
                     self.send(here, "group_only")
                 else:
-                    getattr(self, command)(here)
+                    getattr(self, command)(here, user.get("id"))
 
     def forget(self, chat, message_id):
         try:
@@ -142,21 +143,29 @@ class Table:
         except ChainError:
             pass  # the bot is not an admin here
 
-    def new(self, chat):
+    def stranger(self, user):
+        """Anybody in a group can type a command. Only the table's own people may start or close it."""
+        return user != self.owner and all(p["id"] != user for p in self.players)
+
+    def new(self, chat, user=None):
         if self.running or self.chat not in (None, chat):
             return self.send(chat, "busy")
         if self.chat == chat:
             return self.send(chat, "already")
         self.clear()
-        self.chat = chat
+        self.chat, self.owner = chat, user
         self.send(chat, "opened", bot=self.username)
 
-    def cancel(self, chat):
+    def cancel(self, chat, user=None):
         if self.chat == chat and not self.running:
+            if self.stranger(user):
+                return self.send(chat, "not_yours")
+            if self.paid:  # the players have bought something, closing the table would take it away
+                return self.send(chat, "ai_paid")
             self.clear()
             self.send(chat, "cancelled")
 
-    def ai(self, chat):
+    def ai(self, chat, user=None):
         if self.overpay is None:
             return self.send(chat, "ai_off")
         if self.chat != chat or self.running:
@@ -192,6 +201,8 @@ class Table:
             receiver = self.bank.receiver(address)
         except ChainError:
             return self.send(chat, "bad_join")
+        if key in self.used:  # the player's page refuses a second game with the same key
+            return self.send(chat, "used_key", page=f"{self.page}/play.html")
         if any(receiver == p["a"] or key == p["k"] for p in others):
             return self.send(chat, "twice")
         name = (user.get("first_name") or "?")[:32]
@@ -202,17 +213,20 @@ class Table:
             return
         self.send(self.chat, "seated", name=name, count=len(self.players), seats=rules.SEATS)
 
-    def begin(self, chat):
+    def begin(self, chat, user=None):
         if self.chat != chat:
             return self.send(chat, "no_table")
         if self.running:
             return self.send(chat, "busy")
+        if self.stranger(user):
+            return self.send(chat, "not_yours")
         self.send(chat, "starting")
         self.running = threading.Thread(target=self.run, args=(chat, list(self.players), self.paid), daemon=True)
         self.running.start()
 
     def run(self, chat, people, smart=False):
         lang, table, kept = self.lang(chat), None, None
+        self.used |= {p["k"] for p in people}
         self.folder.mkdir(exist_ok=True)
 
         def keep(state):
@@ -250,7 +264,7 @@ class Table:
                 if key == "last_call":  # in private: only that a ballot came, never what it says
                     for s in (s for s in data["sent"] + data["missing"] if s in live):
                         self.send(live[s]["id"], "ballot_in" if s in data["sent"] else "ballot_missing",
-                                  phase=data["phase"], blocks=data["blocks"], link=self.link)
+                                  phase=phase_name(lang, data["phase"]), blocks=data["blocks"], link=self.link)
 
             host = Host(table, [entries[s] for s in sorted(seats)], announce, window=self.window, delay=8,
                         settle=self.settle, keep=keep)
@@ -291,9 +305,11 @@ class Table:
         """A stopped game is opened too. Otherwise a host could crash its way out of an audit."""
         state = json.loads(kept.read_text())
         chat, data = state["chat"], {"network": "testnet", "reveal": state["reveal"], "unfinished": True}
+        again = (wallets.ROOT / str(state["wallet"])).exists()
         try:
             name = state["wallet"]
             data["reveal"]["ufvk"] = table.viewing_key() if table else wallets.viewing_key(name)
+            again = False
             if table:
                 data = {"network": "testnet", "unfinished": True, **verify.transcript(table, data["reveal"])}
         except ChainError as error:  # the secret alone still proves which promise was made
@@ -302,7 +318,8 @@ class Table:
         path.write_text(json.dumps(data, indent=1))
         self.send(chat, "stopped")
         self.publish(chat, path)
-        kept.unlink()
+        if not again:  # the key could not be read this time: the next start tries again
+            kept.unlink()
 
     def open_old_books(self):
         for kept in sorted(self.folder.glob("open-*.json")):

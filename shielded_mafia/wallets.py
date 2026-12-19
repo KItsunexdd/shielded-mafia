@@ -40,7 +40,7 @@ def binary():
 
 
 def _command(name):
-    return [binary(), "--datadir", str(ROOT / name), "--testnet", "--server", "zecrocks"]
+    return [binary(), "--datadir", str(ROOT / name), "--testnet", "--server", os.environ.get("ZCASH_SERVER", "zecrocks")]
 
 
 def _private(path, text):
@@ -179,10 +179,11 @@ def audit(reveal, say=print):
 
     A fresh watch-only wallet is used, so the host's own file and wallet are not trusted.
     """
-    if not str(reveal["ufvk"]).startswith("uviewtest"):
-        raise ChainError("this game has no testnet viewing key")
+    if not isinstance(reveal, dict) or not str(reveal.get("ufvk")).startswith("uviewtest") \
+            or type(reveal.get("birthday")) is not int:
+        raise ChainError("this file has no testnet viewing key")
     # The host names the first block to scan. Start well before it: earlier commitments must show.
-    birthday = max(1, int(reveal["birthday"]) - 1000)
+    birthday = max(1, reveal["birthday"] - 1000)
     name = f"audit-{sha256(reveal['ufvk'].encode()).hexdigest()[:12]}-{birthday}"
     stop(name)  # an interrupted audit of this game would still hold its wallet
     port = free_port()  # audits of different games may run side by side

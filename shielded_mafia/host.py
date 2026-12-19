@@ -33,9 +33,12 @@ class Host:
 
     def _tell_each(self, kind, fields):
         """One transaction for everybody: the chain shows a single event, not six."""
-        self.chain.wait_mined(self.chain.send([
+        txid = self.chain.send([
             (self.roster[s - 1]["a"], protocol.seal(self.signer, kind, self.game, **fields(s)))
-            for s in self.everyone]))
+            for s in self.everyone])
+        self.chain.wait_mined(txid)
+        if self.settle:  # the next phase must stay in a later block, even if this one moves
+            self.chain.wait(self.chain.mined_height(txid) + self.settle)
 
     def start(self):
         roster, key = rules.roster_hash(self.roster), self.key

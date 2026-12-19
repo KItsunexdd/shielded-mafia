@@ -10,7 +10,10 @@ EN = {
     "last_call": "{count} of {total} ballots are in blocks. About {blocks} blocks left.",
     "ballot_in": "{phase}: your ballot is in a block and will count.",
     "ballot_missing": "{phase}: your ballot has not arrived yet, about {blocks} blocks are left. Vote here:\n{link}",
-    "ignored": "Ignored a ballot for seat {seat}: {reason}",
+    "ignored": "A ballot at seat {seat}'s private address was not counted: {reason}.",
+    "N": "Night {n}", "D": "Day {n}",
+    "seat is not alive": "this player is out", "invalid target": "nobody to vote for there",
+    "bad signature": "wrong signature", "too late": "it came too late",
     "killed": "{who} did not wake up.",
     "nobody_killed": "Everyone woke up.",
     "voted": "{who} was voted out.",
@@ -28,6 +31,7 @@ EN = {
     "opened": "The table is open. To take a seat, message @{bot} in private.\n"
               "When everyone is in, send /begin. Scripted players fill the empty seats.",
     "already": "This table is already open.",
+    "not_yours": "Only the person who opened the table, or somebody who has a seat, can do that.",
     "busy": "Another game is running. One host wallet runs one game at a time.",
     "no_table": "No table is open. Send /new in a group first.",
     "private_only": "Send /join to me in private, not here: your address should not be public.",
@@ -37,6 +41,7 @@ EN = {
               "After the game this address becomes public, so use a new one next time.",
     "seated": "{name} joined. Seats taken: {count} of {seats}.",
     "twice": "This address or key already has a seat.",
+    "used_key": "This key has already been in a game. Open {page}, create a new key and send me the new command.",
     "full": "All seats are taken.",
     "bad_join": "That is not a valid shielded testnet address and key.",
     "cancelled": "The table is closed.",
@@ -74,7 +79,10 @@ RU = {
     "last_call": "В блоках уже {count} из {total} голосов. Осталось около {blocks} блоков.",
     "ballot_in": "{phase}: твой голос в блоке, он будет засчитан.",
     "ballot_missing": "{phase}: твоего голоса ещё нет, осталось около {blocks} блоков. Проголосуй здесь:\n{link}",
-    "ignored": "Голос за место {seat} не засчитан: {reason}",
+    "ignored": "Голос, пришедший на тайный адрес места {seat}, не засчитан: {reason}.",
+    "N": "Ночь {n}", "D": "День {n}",
+    "seat is not alive": "этот игрок выбыл", "invalid target": "такого игрока за столом нет",
+    "bad signature": "подпись не подходит", "too late": "пришёл слишком поздно",
     "killed": "{who} не просыпается.",
     "nobody_killed": "Все проснулись.",
     "voted": "Выгнали: {who}.",
@@ -92,6 +100,7 @@ RU = {
     "opened": "Стол открыт. Чтобы сесть, напиши @{bot} в личку.\n"
               "Когда все соберутся, отправьте /begin. Пустые места займут игроки-скрипты.",
     "already": "Стол уже открыт.",
+    "not_yours": "Это может сделать только тот, кто открыл стол или уже занял место.",
     "busy": "Уже идёт другая игра. Один кошелёк ведущего ведёт одну игру.",
     "no_table": "Стол не открыт. Сначала отправьте /new в группе.",
     "private_only": "Отправь /join мне в личку, а не сюда: адрес не стоит показывать всем.",
@@ -101,6 +110,7 @@ RU = {
               "После игры этот адрес станет публичным, в следующий раз бери новый.",
     "seated": "{name} за столом. Занято мест: {count} из {seats}.",
     "twice": "Этот адрес или ключ уже за столом.",
+    "used_key": "Этот ключ уже был в игре. Открой {page}, создай новый ключ и пришли новую команду.",
     "full": "Все места заняты.",
     "bad_join": "Это не похоже на защищённый тестовый адрес и ключ.",
     "cancelled": "Стол закрыт.",
@@ -135,6 +145,10 @@ def say(lang, key, **values):
     return TEXTS[lang][key].format(**values)
 
 
+def phase_name(lang, phase):
+    return say(lang, phase[0], n=phase[1:])
+
+
 def event(lang, key, data, names=None):
     """Turns a Host event into text. `names` maps seats to people."""
     data = dict(data)
@@ -148,7 +162,9 @@ def event(lang, key, data, names=None):
         data["n"] = data["phase"][1:]
         data["alive"] = ", ".join(map(who, data["alive"])) if names else data["alive"]
     elif key == "committed":
-        data["keys"] = "\n".join(f"{who(s)}: {k[:8]}" for s, k in data["keys"].items())
+        data["keys"] = "\n".join(f"{who(s)}: {k[:16]}" for s, k in data["keys"].items())
+    elif key == "ignored":
+        data["reason"] = say(lang, data["reason"])
     elif key in ("night_over", "day_over"):
         kind = "killed" if key == "night_over" else "voted"
         key = kind if data["out"] else f"nobody_{kind}"

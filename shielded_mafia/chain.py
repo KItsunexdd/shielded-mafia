@@ -105,9 +105,11 @@ class ZecdWallet:
                 return
 
     def history(self):
+        """Memos that are not text stay in, as hex: the audit must see everything a host wrote."""
         return [{"txid": e["txid"], "height": e["blockheight"], "dir": "out" if e["outgoing"] else "in",
                  "index": e.get("diversifier_index"), "address": e.get("address"),
-                 "memo": e["memoStr"], "out": e["outindex"]} for e in self._mined() if e.get("memoStr")]
+                 "memo": e.get("memoStr") or e["memo"], "out": e["outindex"]}
+                for e in self._mined() if e.get("memoStr") or e.get("memo")]
 
     def received(self, index):
         """Zatoshis paid to one of our addresses."""

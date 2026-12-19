@@ -128,6 +128,15 @@
     return found;
   }
 
+  // A player holds `memo`. Did the game wallet send it? The viewing key can't show a lie that came
+  // from another wallet, but the host's signature on the player's copy can.
+  async function held(data, memo) {
+    const text = memo.trim(), d = parse(text), sent = data.records.filter(r => r.dir === "out").map(r => r.memo);
+    const commit = sent.map(parse).find(c => c && c.t === "C");
+    if (!d || d.t === "A" || !commit || d.g !== data.reveal.game || !await signed(text, commit.h)) return "foreign";
+    return sent.includes(text) ? "same" : "lie";
+  }
+
   // The file comes from a stranger, so look at its shape before trusting any of it.
   const whole = ({ records, reveal, ballots, block_hash }) => ballots.length === 6 &&
     [reveal.game, reveal.secret, block_hash, ...ballots, ...reveal.roster.flatMap(p => [p.a, p.k]),
@@ -153,7 +162,10 @@
     if (final) sent = sent.filter(([r]) => r.height <= endHeight);
 
     const commits = announced("C");
-    if (!check("Exactly one commitment is on chain", commits.length === 1, `found ${commits.length}`)) return;
+    // An auditor scans from the birthday the host names, so a late one could hide earlier commitments.
+    const known = commits.length && Number.isInteger(reveal.birthday) && reveal.birthday <= commits[0][0].height;
+    if (!check("Exactly one commitment is on chain", known && commits.length === 1,
+      known || !commits.length ? `found ${commits.length}` : "the host names a first block after its promise")) return;
     const [record, commit, told] = commits[0], key = commit.h;
     found.commit = commit.c;
     check("Every player got the same commitment", told, "somebody got a different promise or none");
@@ -219,7 +231,7 @@
       `host said ${said.w}, chain says ${result}`);
   }
 
-  root.ShieldedMafia = { verify, deal, nightResult, dayResult, winner, phases, collect, parse, signed, validKey,
+  root.ShieldedMafia = { verify, held, deal, nightResult, dayResult, winner, phases, collect, parse, signed, validKey,
     rosterHash, commitment, gameId, gameSeed, BALLOT_BASE };
   if (typeof module !== "undefined") module.exports = root.ShieldedMafia;
 })(globalThis);

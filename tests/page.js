@@ -39,6 +39,14 @@ process.on("unhandledRejection", e => { console.error(e); process.exit(1); });
     all.memo.value = await P.seal(signer.secret, "I", "0badcafe", { p: "N1", s: 1, f: [2, true] }); all.read.onclick(); await settle();
     answers[who] = [all.answers.children.map(li => li.textContent), all.memoError.textContent];
   }
-  const till = open("en", {}, `#pay=utest1${"q".repeat(60)}&amount=0.005`); await settle();
-  console.log(JSON.stringify({ seen, answers, bill: [till.pay.hidden, till.payOpen.href] }));
+  // A host tells the same player two stories, the second from some other wallet.
+  const says = (kind, fields) => P.seal(host.secret, kind, "0badcafe", fields), store = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) };
+  const seat = open("en", store, `#g=0badcafe&p=D1&a=1,2,3&h=${host.public}&n=Me,Ada,Bob`), stories = [], R = { k: key.public.slice(0, 32), b: "utest1ballot" };
+  for (const [kind, fields] of [["R", { s: 1, role: "citizen", ...R }], ["R", { s: 1, role: "mafia", ...R }], ["I", { p: "N1", s: 1, f: [2, false] }], ["I", { p: "N1", s: 1, f: [2, true] }], ["I", { p: "N2", s: 1, f: null }]]) {
+    seat.memo.value = await says(kind, fields); seat.read.onclick(); await settle(); stories.push(seat.memoError.textContent); }
+  stories.push(JSON.parse(store["shielded-mafia-role"]).role);
+  const card = { g: "0badcafe", s: 1, role: "mafia", memo: "{}", answers: {} }; // a player who had a game before
+  const till = open("en", { "sm-lang": '"en"', "shielded-mafia-role": JSON.stringify(card), "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, game: "0badcafe", ...key }) },
+    `#pay=utest1${"q".repeat(60)}&amount=0.005`); await settle();
+  console.log(JSON.stringify({ seen, answers, stories, bill: [till.pay.hidden, till.payOpen.href], till: [till.vote.hidden, till.copyJoin.hidden, till.spent.textContent] }));
 })();

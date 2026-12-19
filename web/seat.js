@@ -7,9 +7,10 @@ const TEXT = {
     badAddress: "Paste a shielded testnet address. It starts with utest1.",
     roleTitle: "2. Read your memos", roleText: "When the game starts, your wallet receives private memos. Paste the one with the word \"role\" here. After a night, paste the newest one to read the answer.",
     memoLabel: "Memo from the host", read: "Read it", badMemo: "This is not a memo from the host. Copy the whole text, from { to }.",
-    promise: "This is the host's promise. It must be the same as in the chat: ", otherGame: "This memo belongs to another game.", usedKey: "Your key was used in another game. Create a new one, so old votes can't be replayed.",
+    promise: "This is the host's promise. It must be the same as in the chat: ", otherGame: "This memo belongs to another game.", usedKey: "Your key was used in another game. Create a new one, so old votes can't be replayed.", spent: "This key belongs to the game whose role you have read. Keep it until that game ends. For the next game, create a new one.",
     payTitle: "AI players for your table", payText: "This pays the table's host in test coins. Your wallet shows the address and the amount before you send.",
     forged: "Warning: the host of this game did not sign this memo. Don't believe it, and tell the group.", noHost: "Open the voting link from the bot first, so this page knows the host's key and can check the signature.",
+    twoStories: "Warning: the host signed two different memos for you, so one of them is a lie. Keep both and tell the group: they are proof.", noNight: "Warning: this answer is for a night that has not been played. Tell the group.",
     foreign: "Warning: the host has a different key for your seat, so your votes won't count. Tell the group, before anybody votes.", unsigned: "Warning: this role memo was not signed by the host of this game.",
     roleFirst: "Paste your role memo first.", answerNone: "Night {n}: no answer for you. Everybody gets this memo.", answerBad: "Night {n}: seat {s} is the mafia.", answerGood: "Night {n}: seat {s} is not the mafia.",
     browserHint: "Nothing happens? Open this page in your phone's real browser, not inside Telegram. Zkool on iPhone: copy the link and paste it into the address field of Send.",
@@ -17,7 +18,7 @@ const TEXT = {
     mafia: "Mafia", detective: "Detective", citizen: "Citizen", seat: "seat",
     night: { mafia: "Night. Choose a victim.", detective: "Night. Choose whom to check. The answer arrives in your wallet.",
       citizen: "Night. Send a blank ballot, so nobody can tell citizens from the mafia." },
-    day: "Day. Choose whom to vote out.", blank: "Nobody", target: "Seat",
+    day: "Day. Choose whom to vote out.", blank: "Nobody", empty: "Blank ballot", target: "Seat",
     open: "Open in wallet", copyLink: "Copy link", scan: "Wallet on another device? Scan the code with it.", sendText: "Send before the phase closes. Changed your mind? Choose again and send again: the newest choice counts.",
     wait: "Open the link the bot sends for this phase.", wrongGame: "The bot's link is for another game.", dead: "You are out of the game. Dead players can't vote." },
   ru: { title: "Твоё тайное место", other: "English",
@@ -27,9 +28,10 @@ const TEXT = {
     badAddress: "Вставь защищённый тестовый адрес. Он начинается с utest1.",
     roleTitle: "2. Прочитать письма", roleText: "Когда игра начнётся, в кошелёк придут тайные сообщения. Вставь сюда то, где есть слово \"role\". После ночи вставь самое новое, чтобы узнать ответ.",
     memoLabel: "Сообщение от ведущего", read: "Прочитать", badMemo: "Это не сообщение от ведущего. Скопируй его целиком, от { до }.",
-    promise: "Это обещание ведущего. В чате должно быть такое же: ", otherGame: "Это сообщение из другой игры.", usedKey: "Твой ключ уже был в другой игре. Создай новый, чтобы никто не повторил старые голоса.",
+    promise: "Это обещание ведущего. В чате должно быть такое же: ", otherGame: "Это сообщение из другой игры.", usedKey: "Твой ключ уже был в другой игре. Создай новый, чтобы никто не повторил старые голоса.", spent: "Этот ключ от игры, в которой ты уже знаешь свою роль. Не меняй его до конца той игры. Для следующей создай новый.",
     payTitle: "ИИ-игроки для вашего стола", payText: "Это оплата ведущему стола тестовыми монетами. Перед отправкой кошелёк покажет адрес и сумму.",
     forged: "Осторожно: это письмо подписал не ведущий этой игры. Не верь ему и скажи группе.", noHost: "Сначала открой ссылку для голосования от бота: из неё страница узнает ключ ведущего и проверит подпись.",
+    twoStories: "Осторожно: ведущий подписал для тебя два разных письма, одно из них ложь. Сохрани оба и скажи группе: это доказательство.", noNight: "Осторожно: это ответ за ночь, которой ещё не было. Скажи группе.",
     foreign: "Осторожно: у ведущего другой ключ для твоего места, твои голоса не засчитаются. Скажи об этом группе до голосования.", unsigned: "Осторожно: это письмо с ролью подписал не ведущий этой игры.",
     roleFirst: "Сначала вставь письмо с ролью.", answerNone: "Ночь {n}: ответа для тебя нет. Такое письмо приходит всем.", answerBad: "Ночь {n}: место {s} это мафия.", answerGood: "Ночь {n}: место {s} не мафия.",
     browserHint: "Ничего не происходит? Открой страницу в обычном браузере телефона, а не внутри Telegram. Zkool на iPhone: скопируй ссылку и вставь её в поле адреса на экране отправки.",
@@ -37,11 +39,12 @@ const TEXT = {
     mafia: "Мафия", detective: "Комиссар", citizen: "Мирный житель", seat: "место",
     night: { mafia: "Ночь. Выбери жертву.", detective: "Ночь. Выбери, кого проверить. Ответ придёт в кошелёк.",
       citizen: "Ночь. Отправь пустой голос, чтобы никто не отличил мирных от мафии." },
-    day: "День. Выбери, кого выгнать.", blank: "Никого", target: "Место",
+    day: "День. Выбери, кого выгнать.", blank: "Никого", empty: "Пустой голос", target: "Место",
     open: "Открыть в кошельке", copyLink: "Скопировать ссылку", scan: "Кошелёк на другом устройстве? Отсканируй код.", sendText: "Отправь до конца фазы. Если решишь иначе, выбери и отправь ещё раз: считается самый новый выбор.",
     wait: "Открой ссылку, которую бот пришлёт для этой фазы.", wrongGame: "Ссылка бота от другой игры.", dead: "Ты выбыл из игры. Мёртвые не голосуют." } };
 const $ = id => document.getElementById(id), KEY = "shielded-mafia-key", ROLE = "shielded-mafia-role";
 let lang = navigator.language.startsWith("ru") ? "ru" : "en", choice = null, note = null;
+try { lang = JSON.parse(localStorage.getItem("sm-lang")) || lang; } catch { /* storage is blocked */ } // the same choice as in the practice game
 const t = (k, v = {}) => TEXT[lang][k].replace(/\{(\w)\}/g, (all, x) => v[x] ?? all);
 const stored = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -57,9 +60,11 @@ async function draw() {
   $("pay").hidden = !bill;
   $("join").hidden = $("memos").hidden = !!bill;
   if (bill) { $("payOpen").href = bill; $("payQr").innerHTML = QR.svg(bill); }
-  $("joinOut").hidden = $("copyJoin").hidden = !key;
+  $("joinOut").hidden = $("copyJoin").hidden = !key || !!key.game;
+  problem("spent", key?.game ? "spent" : null);
   if (key) $("joinOut").textContent = `/join ${key.address} ${key.public}`;
-  $("vote").hidden = !role || !key;
+  $("vote").hidden = !role || !key || !!bill; // someone else may be looking at the payment code
+  if (table && !key) problem("spent", "noKey"); // often the link was opened inside Telegram
   if (!role || !key) return;
   const mine = table && table.game === role.g;
   if (mine) $("join").before($("vote")); // came from the bot's link: the vote goes first
@@ -79,7 +84,7 @@ async function draw() {
   if (!seats.includes(choice?.target)) choice = null;
   $("targets").replaceChildren(...seats.map(n => {
     const b = document.createElement("button");
-    b.textContent = n ? `${n}. ${table.names[n - 1] || t("target")}` : t("blank");
+    b.textContent = n ? `${n}. ${table.names[n - 1] || t("target")}` : t(role.role === "citizen" && table.phase[0] === "N" ? "empty" : "blank");
     b.setAttribute("aria-pressed", choice?.target === n);
     b.onclick = () => choose(n, key, role, table);
     return b;
@@ -93,7 +98,7 @@ async function choose(target, key, role, table) {
   choice = { target, link: Play.link(role.b, await Play.ballot(key.secret, role.g, table.phase, target, n)) };
   draw();
 }
-$("lang").onclick = () => { lang = lang === "ru" ? "en" : "ru"; draw(); };
+$("lang").onclick = () => { lang = lang === "ru" ? "en" : "ru"; save("sm-lang", lang); draw(); };
 $("make").onclick = async () => {
   const address = $("address").value.trim();
   if (!/^utest1[a-z0-9]{50,400}$/.test(address)) return problem("joinError", "badAddress");
@@ -116,11 +121,15 @@ $("read").onclick = async () => {
   else if (d.g !== role.g || d.s !== role.s) wrong = "otherGame";
   else if (!host) wrong = "noHost";
   else wrong = await ShieldedMafia.signed(memo, host) ? null : "forged";
+  // The first memo is kept. A second, different one with the same signature means two stories.
+  const before = !wrong && d.g === role?.g && (d.t === "R" ? role.memo : d.t === "I" ? role.memos?.[d.p] : null);
+  if (!wrong && d.t === "I" && table?.game === d.g && d.p[1] > table.phase[1]) wrong = "noNight";
+  else if (before && before !== memo && host && await ShieldedMafia.signed(before, host) && await ShieldedMafia.signed(memo, host)) wrong = "twoStories";
   problem("memoError", wrong); note = null;
   if (wrong) return draw();
   if (d.t === "C") note = ["promise", d.c];
-  if (d.t === "R") { save(KEY, { ...key, game: d.g }); save(ROLE, { ...d, memo, answers: {} }); choice = null; }
-  if (d.t === "I") save(ROLE, { ...role, answers: { ...role.answers, [d.p]: d.f } });
+  if (d.t === "R" && before !== memo) { save(KEY, { ...key, game: d.g }); save(ROLE, { ...d, memo, answers: {} }); choice = null; }
+  if (d.t === "I") save(ROLE, { ...role, answers: { ...role.answers, [d.p]: d.f }, memos: { ...role.memos, [d.p]: memo } });
   $("memo").value = ""; draw();
 };
 addEventListener("hashchange", () => { choice = null; draw(); });

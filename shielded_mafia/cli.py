@@ -55,7 +55,7 @@ def play(host, bots, say=show, heard=None):
     return host.finish(result or "draw")
 
 
-def report(data):
+def report(data, memo=None):
     checks, timeline = verify.verify(data)
     print("\nAUDIT")
     print("  Compare with what you saw before the game:")
@@ -65,6 +65,14 @@ def report(data):
     print()
     for c in checks:
         print(f"  {'PASS' if c['ok'] else 'FAIL'}  {c['name']}{'  <- ' + c['detail'] if c['detail'] else ''}")
+    if memo and len(checks) > 1:
+        found = verify.held(data, memo)
+        print({"same": "  Your memo is one that the game wallet sent.",
+               "foreign": "  Your memo is not signed by this game's host, so it proves nothing.",
+               "lie": "  Your memo is signed by the host, but the game wallet never sent it. The host told you something else."}[found])
+        if found == "lie":
+            print("\nAudit FAILED. Keep that memo, it is the proof.")
+            return 1
     if all(c["ok"] for c in checks):
         print("\nRoles:", ", ".join(f"{s}={r}" for s, r in verify.roles_of(data).items()))
         for t in timeline:
@@ -93,6 +101,8 @@ def main(argv=None):
     chain.add_argument("file")
     audit = commands.add_parser("verify", help="audit a saved game")
     audit.add_argument("file")
+    for command in (chain, audit):
+        command.add_argument("--memo", help="a memo you received in this game: did the host send it from the game wallet?")
     daemons = commands.add_parser("wallets", help="manage the local testnet wallets")
     daemons.add_argument("action", choices=["up", "status", "down"])
     args = parser.parse_args(argv)
@@ -102,14 +112,15 @@ def main(argv=None):
             return 0
         if args.command == "verify":
             with open(args.file) as f:
-                return report(json.load(f))
+                return report(json.load(f), args.memo)
         if args.command == "telegram":
             from .telegram import serve
             return serve(args.page, args.window)
         if args.command == "audit":
             with open(args.file) as f:
-                reveal = json.load(f)["reveal"]
-            return report(wallets.audit(reveal))
+                saved = json.load(f)
+            reveal = saved.get("reveal") if isinstance(saved, dict) else None
+            return report(wallets.audit(reveal), args.memo)
         pathlib.Path(args.out).parent.mkdir(parents=True, exist_ok=True)  # before a 15 minute game, not after
         if args.network == "sim":
             print("SIMULATED NETWORK: no real Zcash transactions in this run.\n")

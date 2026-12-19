@@ -26,6 +26,18 @@ def verify(data):
     return checks, timeline
 
 
+def held(data, memo):
+    """A player holds `memo`. Did the game wallet send it? The viewing key can't show a lie that
+    came from another wallet, but the host's signature on the player's copy can.
+    Returns "same", "lie" or "foreign" (not signed by this game's host, so it proves nothing)."""
+    memo = memo.strip()
+    d, sent = protocol.parse(memo), [r["memo"] for r in data["records"] if r["dir"] == "out"]
+    commit = next((c for m in sent if (c := protocol.parse(m)) and c["t"] == "C"), None)
+    if not d or d["t"] == "A" or not commit or d["g"] != data["reveal"]["game"] or not protocol.signed(memo, commit["h"]):
+        return "foreign"
+    return "same" if memo in sent else "lie"
+
+
 def _whole(data):
     """The file comes from a stranger, so look at its shape before trusting any of it."""
     records, reveal = data["records"], data["reveal"]
@@ -68,7 +80,10 @@ def _verify(data, checks, timeline):
         sent = [(r, d) for r, d in sent if r["height"] <= end_height]
 
     commits = announced("C")
-    if not check("Exactly one commitment is on chain", len(commits) == 1, f"found {len(commits)}"):
+    # An auditor scans from the birthday the host names, so a late one could hide earlier commitments.
+    known = commits and type(reveal.get("birthday")) is int and reveal["birthday"] <= commits[0][0]["height"]
+    if not check("Exactly one commitment is on chain", known and len(commits) == 1,
+                 f"found {len(commits)}" if known or not commits else "the host names a first block after its promise"):
         return
     record, commit, complete = commits[0]
     key = commit["h"]

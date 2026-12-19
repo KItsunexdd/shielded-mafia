@@ -25,7 +25,7 @@ Most projects remove the host with heavy cryptography. We keep the host and make
 
 This is Zcash's own idea turned into a game: **private while it matters, provable afterwards.** You don't read about a viewing key here, you use one to catch a liar.
 
-**Why not a game without a host?** Mental poker (zk.poker does it well) hides roles from everybody, but it needs all players online for the deal and again for every card that is opened. Mafia is played in group chats, by people who answer when they can. One absent player would stop it. A host that can be caught fits that table; the price is that it still knows the roles while you play, and we say so in section 7.
+**Why not a game without a host?** Mental poker (zk.poker does it well) hides roles from everybody, but it needs all players online for the deal and again for every card that is opened. Mafia is played in group chats, by people who answer when they can. There one absent player stops everybody; here that player only misses a vote. A host that can be caught fits that table; the price is that it still knows the roles while you play, and we say so in section 7.
 
 ## For judges
 
@@ -35,7 +35,7 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 |---|---|
 | Functionality | The browser game, three complete testnet games (section 6) and the tests |
 | Use of Zcash | Section 3: memos, diversified addresses, a future block hash and a one-game viewing key each do a job the game needs |
-| Usefulness & creativity | The host is a player you can catch. It cheats in about half of the practice games, in three different ways |
+| Usefulness & creativity | The host is a player you can catch. It cheats in your first practice game and in about half of the later ones, in three different ways |
 | Privacy & security | "What the audit proves" in section 3, and what it can't prove in section 7 |
 | Code & docs | Two separate audits, [`verify.py`](shielded_mafia/verify.py) and [`verify.js`](web/verify.js), tested against each other, and the [decision log](docs/decisions.md) |
 
@@ -86,7 +86,7 @@ sequenceDiagram
 
 In the practice game the host itself may cheat, and catching it is the second half of the game:
 
-- After each vote you see two columns, what the host counted and what the players say. One vote out of place means the mafia lied about its vote. Two or more mean the host lied.
+- After each vote you see two columns, what the host counted and what the players say. One vote that moved from row to row means the mafia lied about its vote. Two or more mean the host lied.
 - As the mafia you can lie about your own vote, and you will be compared too. As the detective you may learn that the host lied to you. As a citizen you seal a hunch each night and see at the end whether you were right.
 - At the end you get the evidence and say what the host did: nothing, swapped the deal, faked a vote or lied to the detective. Then the same audit that checks real games answers.
 
@@ -105,7 +105,12 @@ Six seats: 1 mafia, 1 detective, 4 citizens. Scripted players fill empty seats, 
 | ZIP 321 payment requests | Turn a signed ballot into a link or QR code that a wallet can open |
 | Full privacy policy | Every send uses `FullPrivacy`. Host and scripted memos carry 0 TAZ |
 
-Without Zcash the idea fails: on a transparent chain everybody would read the roles, and on a private server nobody could check the host.
+**Why not encrypted messages on a cheaper chain?** A commitment and sealed roles would work there. Two things would not come for free:
+
+- **Ballots without a visible sender.** On a transparent chain somebody pays for each ballot, and that account points to the player or to a relay we would have to trust. In Zcash the sender, the receiver and the amount are hidden by the payment itself.
+- **One key that opens everything the host wrote.** With encrypted chat we could publish the messages we like and keep quiet about the rest. The viewing key shows every memo this wallet sent, including one a cheating host would rather hide.
+
+The price is time: a phase waits for blocks. On a private server the game would be faster, and nobody could check the host.
 
 ### Who can see what
 
@@ -122,11 +127,11 @@ Without Zcash the idea fails: on a transparent chain everybody would read the ro
 
 - **Zcash:** memos are encrypted, records can't be edited later, order and block times are public.
 - **This app:** fair dealing, honest counting and the audit. Players sign ballots with an Ed25519 key that stays in their browser, so the host can't vote for them. The host signs every memo with a key fixed in its promise, so a player who was told a lie holds proof of it.
-- **Third parties:** we rely on `testnet.zec.rocks` for chain data. The same wallets can use your own node instead.
+- **Third parties:** we rely on `testnet.zec.rocks` for chain data. Set `ZCASH_SERVER` (for example to `zebra://127.0.0.1:18232`) to use your own node instead.
 
 ### What the audit proves
 
-We attacked our own audit as a dishonest host, twice. Nine cheats got through in total. Each is now closed and is a permanent test (`cheats()` in [`tests/test_game.py`](tests/test_game.py)).
+We attacked our own audit as a dishonest host, three times. Twelve cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](tests/test_game.py)).
 
 | A dishonest host tries to | What stops it |
 |---|---|
@@ -134,6 +139,8 @@ We attacked our own audit as a dishonest host, twice. Nine cheats got through in
 | Promise different things to different players | Every player must have received the same memo |
 | Tell a player a false role, or correct the lie later | Exactly one role memo per seat, sent before the first night, equal to the deal |
 | Lie to the detective, then send the true answer at the end | Exactly one answer per seat and night, sent between that night and the next phase |
+| Send the true memo from the game wallet and a false one from another wallet | The viewing key can't show the other wallet, but the player holds the false memo with the host's signature on it. The player's page warns about two different memos, and the audit page (or `verify --memo`) checks a memo you hold against the opened wallet |
+| Write something that is not text, or name a first block after an earlier promise | Memos that aren't text are read too and fail the check, and the audit refuses a late first block |
 | Send the detective a signed "answer" for a night nobody played | The audit refuses answers for unplayed phases, and the player's page shows only memos the host signed |
 | Send somebody's answer to a friend, or a copy of it | Answers may only go to their own seat. All six seats get one each night, so size and timing tell nothing |
 | Give a player a ballot address outside the game wallet, so votes vanish | A wallet made from the published key must recognise each address as its own |
@@ -206,7 +213,7 @@ Add the bot to a group as an admin and send `/new`. Players open the page, creat
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 73 tests pass in about half a minute (without Node.js the eight that compare the two audits are skipped). They play dozens of honest games, then cheat in more than thirty ways (the table in section 3). Both audits, in Python and in JavaScript, must catch every one and agree on every check. Odd memos, replayed ballots and broken files must not make an honest host look guilty. Ed25519 is checked against the RFC 8032 vectors. Tests need no network; Node.js 22+ is optional and enables the JavaScript ones.
+**Expected results:** 82 tests pass in about half a minute (without Node.js the eight that compare the two audits are skipped). They play dozens of honest games, then cheat in more than thirty ways (the table in section 3). Both audits, in Python and in JavaScript, must catch every one and agree on every check. Odd memos, replayed ballots and broken files must not make an honest host look guilty. Ed25519 is checked against the RFC 8032 vectors. Tests need no network; Node.js 22+ is optional and enables the JavaScript ones.
 
 **Three bugs only a real run could show.** Our first testnet game passed every test and the host's own audit. A separate watch-only wallet then failed it: a viewing key does not show the sending side of a payment that a wallet makes to itself, and the host had written its promises to its own address. Now every promise goes to all six players, and the audit checks that each got the same one. The second bug appeared in protocol 2: a fresh watch-only wallet refuses to derive an address again once it has found a payment there, so the audit stopped with an error on an honest game. It now asks the wallet whether the address is its own. The third waited at the live table: in a rehearsal with real wallets the player page showed no buttons at night, because the tests covered its library and not the page. A test now opens the whole page for every role, phase and language.
 
@@ -266,12 +273,14 @@ Three complete games are on chain. Open any of them in the browser audit, or loo
 - **The audit proves that a game was run correctly, not that it is the game you played.** Compare the commitment it prints with the one in your wallet or chat.
 - **A key changed at the very start shows only if the player looks.** The player's page warns when the host holds another key for the seat.
 - **Phone wallets stand out.** They pay a different fee from our scripted players, so an outsider may tell people from scripts, though not the mafia from a citizen.
+- **A player's wallet decides which coins it spends.** Pay ballots from shielded funds only. A wallet that spends transparent coins shows on chain who paid.
+- **The published games reuse the addresses of scripted players.** They were played before scripts got new addresses in every game, so an outsider can see that the same bank ran all three.
 - **Anyone can screenshot a role.** No cryptography stops that.
 - **Telegram links a person to an address.** Use a new address for each game, because the reveal makes it public.
 - **The audit scans from 1000 blocks before the game.** A host could hide an older promise in the same wallet, which gains it nothing that a second wallet wouldn't.
 - **The viewing key opens the whole wallet,** so every game gets a new one. Never reuse it.
 - **AI seats weaken secrecy.** Their provider sees their roles and could narrow down the rest.
-- **Timing.** A phase lasts a fixed number of blocks, about 25 seconds each on testnet. A ballot that is mined late doesn't count. The host waits two more blocks before it trusts a block, so a small chain reorganisation does no harm. This is what breaks first on a slow network.
+- **Timing.** A phase lasts a fixed number of blocks, about 25 seconds each on testnet. A ballot that is mined late doesn't count. The host waits two more blocks before it trusts a block, counts a vote or opens a phase after sending roles and answers, so a reorganisation of one or two blocks does no harm. On mainnet, with 75-second blocks, the same 20-block phase would take 25 minutes, so a real table there suits a game played over an evening or a few days. This is what breaks first on a slow network.
 - **The browser can't check the chain itself.** It audits the file, and says so. The `audit` command rebuilds the file from blocks.
 - **The Ed25519 signer in Python is not constant time.** It signs only for scripted players.
 - Not audited by professionals. Testnet only.

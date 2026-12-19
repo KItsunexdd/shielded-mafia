@@ -3,8 +3,9 @@ import pathlib
 import secrets
 import tempfile
 import unittest
+from unittest import mock
 
-from shielded_mafia import ed25519, protocol, rules, texts
+from shielded_mafia import ed25519, protocol, rules, telegram, texts
 from shielded_mafia.chain import ChainError, SimNet
 from shielded_mafia.overpay import Overpay
 from shielded_mafia.telegram import AI_PRICE, Api, Table, read_secret
@@ -80,7 +81,7 @@ class TelegramTable(unittest.TestCase):
         self.write("/begin")
         self.table.running and self.table.running.join(30)
         private = [t for c, t in self.api.sent if c == 1]
-        self.assertTrue(any("N1: your ballot is in a block" in t for t in private), private)
+        self.assertTrue(any("Night 1: your ballot is in a block" in t for t in private), private)
         later = [t for t in private if "has not arrived yet" in t]
         self.assertTrue(all("play.html#g=" in t for t in later))
         self.assertFalse([t for c, t in self.api.sent if c == GROUP and "your ballot" in t])
@@ -158,6 +159,40 @@ class TelegramTable(unittest.TestCase):
         self.table.open_old_books()
         self.assertEqual(self.api.files[-1]["reveal"]["secret"], "s")
         self.assertFalse(kept.exists())
+
+    def test_books_wait_for_a_wallet_that_does_not_answer_yet(self):
+        kept = self.table.folder / "open-0badcafe.json"
+        kept.write_text(json.dumps({"chat": GROUP, "wallet": "", "reveal": {"game": "0badcafe", "secret": "s"}}))
+        with mock.patch.object(telegram.wallets, "ROOT", self.table.folder), \
+                mock.patch.object(telegram.wallets, "viewing_key", side_effect=ChainError("locked")):
+            self.table.open_old_books()
+            self.assertTrue(kept.exists())  # the secret is out, the viewing key still has to follow
+        with mock.patch.object(telegram.wallets, "viewing_key", return_value="uviewtest1x"):
+            self.table.open_old_books()
+        self.assertEqual(self.api.files[-1]["reveal"]["ufvk"], "uviewtest1x")
+        self.assertFalse(kept.exists())
+
+    def test_a_bystander_cannot_start_or_close_a_table(self):
+        bob = {"id": 5, "first_name": "Bob", "language_code": "en"}
+        self.write("/new")
+        for command in ("/begin", "/cancel"):
+            self.assertIn("Only the person who opened", self.write(command, user=bob))
+        self.assertIsNone(self.table.running)
+        self.write(f"/join {self.address} {self.key}", chat=5, user=bob)  # with a seat it is Bob's table too
+        self.table.paid = True
+        self.assertIn("Payment received", self.write("/cancel", user=bob))
+        self.table.paid = False
+        self.assertIn("closed", self.write("/cancel", user=bob))
+
+    def test_a_key_plays_one_game_only(self):
+        self.write("/new")
+        self.write(f"/join {self.address} {self.key}", chat=1)
+        self.write("/begin")
+        self.table.running and self.table.running.join(30)
+        self.write("/new")
+        self.assertIn("create a new key", self.write(f"/join {self.alice.address(6)} {self.key}", chat=1))
+        restarted = Table(self.api, "mafia_bot", self.bank, None, "https://page", 3, self.table.folder)
+        self.assertIn(self.key, restarted.used)
 
     def test_state_file_is_private_and_removed_after_a_good_game(self):
         seen, real = [], self.api.file
