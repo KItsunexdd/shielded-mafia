@@ -56,8 +56,11 @@ EN = {
     "speech": "{who}: {text}",
     "ai_off": "AI players are not set up on this server. Scripted ones are free.",
     "ai_offer": "AI players argue, lie and vote for the empty seats in one game.\n"
-                "Price: {price} TAZ (test coins). Pay from any Zcash testnet wallet:\n{link}\n\n"
-                "AI seats are run by an outside service, which sees the cards of its own seats.",
+                "Price: {price} TAZ (test coins). Pay from any Zcash testnet wallet:\n{link}\n"
+                "The same as a QR code: {page}\n\n"
+                "I will confirm the payment here. Send /begin after that.\n\n"
+                "AI seats are run by an outside service. It sees the cards of its own seats "
+                "and what living players write here by day.",
     "ai_paid": "Payment received on Zcash testnet. AI players will take the empty seats.",
 }
 
@@ -117,8 +120,11 @@ RU = {
     "speech": "{who}: {text}",
     "ai_off": "ИИ-игроки на этом сервере не настроены. Игроки-скрипты бесплатны.",
     "ai_offer": "ИИ-игроки спорят, врут и голосуют за пустые места в одной игре.\n"
-                "Цена: {price} TAZ (тестовые монеты). Оплата из любого тестового кошелька Zcash:\n{link}\n\n"
-                "Местами ИИ управляет внешний сервис, он видит карты своих мест.",
+                "Цена: {price} TAZ (тестовые монеты). Оплата из любого тестового кошелька Zcash:\n{link}\n"
+                "То же самое QR-кодом: {page}\n\n"
+                "Я напишу сюда, когда оплата придёт. Отправляйте /begin после этого.\n\n"
+                "Местами ИИ управляет внешний сервис. Он видит карты своих мест "
+                "и то, что живые игроки пишут здесь днём.",
     "ai_paid": "Оплата пришла в тестнете Zcash. Пустые места займут ИИ-игроки.",
 }
 

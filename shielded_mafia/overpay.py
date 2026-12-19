@@ -106,5 +106,8 @@ class AiBot(Bot):
         self.plan = {phase: vote}
         return speech if phase[0] == "D" else None
 
+    def accuse(self, alive):
+        return None if self.plan else super().accuse(alive)  # it has already said what it wanted
+
     def choose(self, phase, alive, accused):
         return self.plan[phase] if phase in self.plan else super().choose(phase, alive, accused)

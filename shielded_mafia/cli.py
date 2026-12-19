@@ -1,5 +1,6 @@
 import argparse
 import json
+import pathlib
 import secrets
 import sys
 
@@ -13,8 +14,9 @@ def show(event, **data):
     print(texts.event("en", event, data) + "\n")
 
 
-def play(host, bots, say=show):
-    """Runs a game to the end. Seats without a scripted bot belong to live players."""
+def play(host, bots, say=show, heard=None):
+    """Runs a game to the end. Seats without a scripted bot belong to live players.
+    `heard()` returns what those people have said today, for the bots that can listen."""
     host.start()
     result, history = None, []
     for phase in rules.phases():
@@ -23,9 +25,14 @@ def play(host, bots, say=show):
         for bot in living:
             bot.read(host.game, host.begin)
         minds = [b for b in living if hasattr(b, "consider")]
+        if minds and heard and phase[0] == "D":  # let people speak first
+            host.chain.wait(host.begin + host.window // 4)
+        said = heard() if heard and phase[0] == "D" else []
         for bot in minds:
-            bot.history, bot.speeches = [dict(h) for h in history], []
+            bot.history, bot.speeches, bot.plan = [dict(h) for h in history], list(said), {}
         for bot in minds:
+            if host.chain.height() > host.end - host.window // 3:
+                break  # no time left to think and still get a ballot mined: the rest play scripted moves
             speech = bot.consider(phase, host.alive)
             if speech:
                 say("speech", seat=bot.seat, text=speech)
@@ -103,6 +110,7 @@ def main(argv=None):
             with open(args.file) as f:
                 reveal = json.load(f)["reveal"]
             return report(wallets.audit(reveal))
+        pathlib.Path(args.out).parent.mkdir(parents=True, exist_ok=True)  # before a 15 minute game, not after
         if args.network == "sim":
             print("SIMULATED NETWORK: no real Zcash transactions in this run.\n")
             net = SimNet()

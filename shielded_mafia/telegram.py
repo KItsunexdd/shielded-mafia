@@ -75,10 +75,14 @@ class Table:
         self.api, self.username, self.bank, self.new_game = api, username, bank, new_game
         self.page, self.window, self.folder = page.rstrip("/"), window, pathlib.Path(folder)
         self.lock = threading.Lock()
-        self.langs, self.patience, self.link = {}, 1, None
-        self.chat, self.players, self.running = None, [], None
-        self.retire, self.settle = retire, settle
-        self.overpay, self.invoice, self.paid = overpay, None, False
+        self.langs, self.patience = {}, 1
+        self.retire, self.settle, self.overpay = retire, settle, overpay
+        self.clear()
+
+    def clear(self):
+        self.chat, self.players, self.running, self.link = None, [], None, None
+        self.invoice, self.paid = None, False
+        self.speakers, self.talk = {}, []  # only at tables with AI players, see run()
 
     def send(self, chat, key, **values):
         self.text(chat, say(self.lang(chat), key, **values))
@@ -99,7 +103,11 @@ class Table:
 
     def on_message(self, message):
         text, chat, user = message.get("text") or "", message["chat"], message.get("from") or {}
-        if not text.startswith("/") or user.get("is_bot"):
+        if user.get("is_bot"):
+            return
+        if not text.startswith("/"):
+            if chat["id"] == self.chat and user.get("id") in self.speakers:
+                self.talk.append({"seat": self.speakers[user["id"]], "said": " ".join(text.split())[:200]})
             return
         words = text.split()
         command, _, addressee = words[0][1:].partition("@")
@@ -120,7 +128,8 @@ class Table:
                     self.forget(here, message["message_id"])
                     self.send(here, "private_only")
             elif command == "link":
-                self.send(here, "vote", link=self.link) if self.link else self.send(here, "no_link")
+                ours = here == self.chat or any(p["id"] == user.get("id") for p in self.players)
+                self.send(here, "vote", link=self.link) if self.link and ours else self.send(here, "no_link")
             elif command in ("new", "begin", "cancel", "ai"):
                 if private:
                     self.send(here, "group_only")
@@ -138,12 +147,13 @@ class Table:
             return self.send(chat, "busy")
         if self.chat == chat:
             return self.send(chat, "already")
-        self.chat, self.players, self.invoice, self.paid = chat, [], None, False
+        self.clear()
+        self.chat = chat
         self.send(chat, "opened", bot=self.username)
 
     def cancel(self, chat):
         if self.chat == chat and not self.running:
-            self.chat, self.players = None, []
+            self.clear()
             self.send(chat, "cancelled")
 
     def ai(self, chat):
@@ -155,8 +165,9 @@ class Table:
             return self.send(chat, "ai_paid")
         if self.invoice is None:  # a new address per sale tells us which table paid
             self.invoice = 10**6 + secrets.randbelow(10**9)
-        link = f"zcash:{self.bank.address(self.invoice)}?amount={AI_PRICE}"
-        self.send(chat, "ai_offer", price=AI_PRICE, link=link)
+        address = self.bank.address(self.invoice)
+        self.send(chat, "ai_offer", price=AI_PRICE, link=f"zcash:{address}?amount={AI_PRICE}",
+                  page=f"{self.page}/play.html#pay={address}&amount={AI_PRICE}")
 
     def check_payment(self):
         with self.lock:
@@ -227,6 +238,9 @@ class Table:
             self.send(chat, "seats", list="\n".join(f"{s}. {n}" for s, n in names.items()))
 
             def announce(key, **data):
+                if key == "opened" and smart:  # AI players hear what living people write by day
+                    self.talk = []
+                    self.speakers = {live[s]["id"]: s for s in data["alive"] if s in live and data["phase"][0] == "D"}
                 self.text(chat, event(lang, key, data, names))
                 if key == "opened" and any(s in live for s in data["alive"]):
                     alive = ",".join(map(str, data["alive"]))
@@ -240,7 +254,7 @@ class Table:
 
             host = Host(table, [entries[s] for s in sorted(seats)], announce, window=self.window, delay=8,
                         settle=self.settle, keep=keep)
-            reveal = play(host, bots, announce)
+            reveal = play(host, bots, announce, heard=lambda: self.talk[-12:])
             data = {"network": "testnet", **verify.transcript(table, reveal)}
             path = self.folder / f"game-{host.game}.json"
             path.write_text(json.dumps(data, indent=1))
@@ -263,7 +277,7 @@ class Table:
                 self.open_books(kept, table)
         finally:
             with self.lock:
-                self.chat, self.players, self.running, self.link = None, [], None, None
+                self.clear()
 
     def publish(self, chat, path):
         for attempt in range(3):

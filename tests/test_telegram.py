@@ -181,6 +181,8 @@ class TelegramTable(unittest.TestCase):
     def test_link_command(self):
         self.assertIn("No vote", self.write("/link"))
         self.table.link = "https://page/play.html#g=0badcafe"
+        self.assertIn("No vote", self.write("/link", chat=-200), "the link names the players: not for other groups")
+        self.table.chat = GROUP
         self.assertIn("0badcafe", self.write("/link"))
 
     def test_messages_are_sent_again_when_telegram_asks_to_wait(self):
@@ -257,6 +259,36 @@ class AiTable(TelegramTable):
         self.assertTrue(any("checks passed" in t for t in group), group[-3:])
         self.assertTrue(any(t.endswith("I trust nobody.") for t in group))
         self.assertFalse(self.write("/new") and self.table.paid, "one payment buys one game")
+
+    def test_ai_players_hear_what_living_people_write_by_day(self):
+        self.write("/new")
+        self.write(f"/join {self.address} {self.key}", chat=1)
+        self.table.paid, heard, real = True, [], self.table.text
+
+        def chatter(chat, text):
+            real(chat, text)
+            if text.startswith(("Day 1 is open", "Night 1 is open")):
+                for user in (ALICE, {**ALICE, "id": 77}):
+                    self.write(f"{text[:5]} talk of {user['id']}\nover here", user=user)
+                heard.append(self.table.talk[:])
+        self.table.text = chatter
+        self.play()
+        seat = next(m["s"] for r in self.alice.history() if (m := protocol.parse(r["memo"]))["t"] == "R")
+        prompts = " ".join(self.mind.prompts)
+        self.assertEqual(heard[0], [], "nobody is recorded at night")
+        if heard[1]:  # Alice may have died in the first night
+            self.assertEqual(heard[1], [{"seat": seat, "said": "Day 1 talk of 1 over here"}])
+            self.assertIn("Day 1 talk of 1", prompts)
+        self.assertNotIn("talk of 77", prompts)
+        self.assertEqual((self.table.talk, self.table.speakers), ([], {}))
+
+    def test_a_cancelled_table_forgets_its_sale(self):
+        self.write("/new")
+        self.write("/ai")
+        self.write("/cancel")
+        self.table.check_payment()
+        self.assertIsNone(self.table.invoice)
+        self.assertIn("No table", self.write("/ai"))
 
     def test_underpayment_buys_nothing(self):
         self.buy(AI_PRICE / 2)
