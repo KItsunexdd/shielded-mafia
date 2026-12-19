@@ -478,6 +478,9 @@ class BrowserAudit(unittest.TestCase):
         resign(lie, role, role="mafia" if role["role"] != "mafia" else "citizen")
         stranger = protocol.seal(b"s" * 32, "R", role["g"], **{k: role[k] for k in ("s", "role", "k", "b")})
         self.assertEqual(failures(data), [])  # the viewing key can't show what the other wallet sent
+        end = memos(data, "E")[0][0]["height"]  # the host repeats its lie from the game wallet once the game is over
+        data["records"].insert(0, {**lie, "height": end + 1, "txid": "e" * 64})
+        self.assertEqual(failures(data), [])
         cases = [record["memo"], f" {record['memo']}\n", lie["memo"], stranger, "hello"]
         found = [verify.held(data, m) for m in cases]
         self.assertEqual(found, ["same", "same", "lie", "foreign", "foreign"])
@@ -499,6 +502,38 @@ class BrowserAudit(unittest.TestCase):
                              capture_output=True, text=True, timeout=60)
         self.assertEqual(json.loads(out.stdout), [True] * 8 + [False] * (len(keys) - 8))
         self.assertEqual([ed25519.valid_key(bytes.fromhex(k)) for k in keys], [True] * 8 + [False] * (len(keys) - 8))
+
+    def test_both_audits_refuse_the_same_odd_signatures(self):
+        """Python's own arithmetic accepted a signature that Node.js refused. A player could have
+        sent such a ballot and made one audit accuse an honest host."""
+        secret = b"\x05" * 32
+        a, public = ed25519._expand(secret)[0], ed25519.public_key(secret)
+        body = protocol.ballot("0badcafe", "D1", 2, secret).rsplit(',"x":"', 1)[0]
+        memos = [protocol.ballot("0badcafe", "D1", 2, secret)]
+        for point in SMALL_ORDER:
+            s = ed25519._hash(bytes.fromhex(point), public, body.encode()) * a % ed25519.L
+            memos.append(f'{body},"x":"{point}{s.to_bytes(32, "little").hex()}"}}')
+        expected = [True] + [False] * len(SMALL_ORDER)
+        self.assertEqual([protocol.signed(m, public.hex()) for m in memos], expected)
+        script = ("const{signed}=require(process.argv[1]);Promise.all(JSON.parse(process.argv[3]).map(m=>signed(m,process.argv[2])))"
+                  ".then(r=>console.log(JSON.stringify(r)))")
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/verify.js"), public.hex(), json.dumps(memos)],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(out.stdout), expected, out.stderr)
+
+    def test_qr_codes_are_the_ones_a_scanner_has_read(self):
+        """These four codes were decoded by the macOS barcode reader on 20 December 2026. Any change must be scanned again."""
+        script = ('const Q=require(process.argv[1]),c=require("crypto").createHash("sha256");for(const l of ["zcash:utest1"+"q".repeat(60)'
+                  '+"?amount=0.005","zcash:x","a".repeat(100),"b".repeat(600)])c.update(Q.matrix(l).map(r=>r.map(Number).join("")).join("\\n"));'
+                  'console.log(c.digest("hex"))')
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/qr.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.stdout.strip(), "0cdeab6e973382cc9157e4ea09cbf7d489ff3d50308728e1ab5829923e489b5e", out.stderr)
+
+    def test_the_command_line_survives_broken_and_unfinished_files(self):
+        data = finished_game(1)
+        with contextlib.redirect_stdout(io.StringIO()):
+            for broken in ({}, {"reveal": data["reveal"], "unfinished": True}, {**data, "records": []}, []):
+                self.assertEqual(cli.report(broken, "hello"), 1)
 
     def test_player_page_ballots_count(self):
         script = ("const P=require(process.argv[1]);(async()=>{const k=await P.newKey();"
@@ -532,10 +567,12 @@ class BrowserAudit(unittest.TestCase):
         first, role, second, answer, future, kept = page["stories"]
         self.assertEqual([first, second, kept], ["", "", "citizen"])
         self.assertTrue("two different memos" in role and "two different memos" in answer and "not been played" in future)
-        before, after, answer, again = page["links"]  # a stranger's link must not turn the page against the host
+        before, after, answer, again, unsure, first, used = page["links"]  # a stranger's link must not turn the page against the host
         self.assertIn("not signed by the host", before)
         self.assertEqual([after, answer], ["", ""])
         self.assertIn("another host key", again)
+        self.assertIn("Open the voting link", unsure)
+        self.assertEqual((first, used), ("citizen", "free"))
         self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
         self.assertIn("create a new one", page["till"][2])
         for case, (hint, buttons, link, role) in seen.items():

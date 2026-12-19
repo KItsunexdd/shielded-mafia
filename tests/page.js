@@ -51,6 +51,10 @@ process.on("unhandledRejection", e => { console.error(e); process.exit(1); });
   let page = visit(stranger); await read(page, await says("R", { s: 1, role: "detective", ...R })); links.push(page.doubt.textContent);
   page = visit(host); await settle(); links.push(page.doubt.textContent, await read(page, await says("I", { p: "N1", s: 1, f: [2, true] })));
   page = visit(stranger); await settle(); links.push(page.doubt.textContent);
+  // The same two stories before any link was opened: the first role must not disappear.
+  const early = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) };
+  page = open("en", early, ""); await read(page, await says("R", { s: 1, role: "citizen", ...R }));
+  links.push(await read(page, await says("R", { s: 1, role: "mafia", ...R })), JSON.parse(early["shielded-mafia-role"]).role, JSON.parse(early["shielded-mafia-key"]).game || "free");
   stories.push(JSON.parse(store["shielded-mafia-role"]).role);
   const card = { g: "0badcafe", s: 1, role: "mafia", memo: "{}", answers: {} }; // a player who had a game before
   const till = open("en", { "sm-lang": '"en"', "shielded-mafia-role": JSON.stringify(card), "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, game: "0badcafe", ...key }) },

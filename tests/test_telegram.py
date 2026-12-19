@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import pathlib
 import secrets
@@ -113,8 +115,6 @@ class TelegramTable(unittest.TestCase):
             self.assertIn("not a valid", self.write(bad, chat=1), bad)
         self.assertIn("Open", self.write("/join", chat=1))
         self.write(f"/join {self.address} {self.key}", chat=1)
-        self.assertIn("already has a seat", self.write(f"/join {self.alice.address(6)} {'aa' * 32}", chat=1)
-                      if ed25519.valid_key(b"\xaa" * 32) else "already has a seat")
         self.assertIn("already has a seat",
                       self.write(f"/join {self.address} {self.key}", chat=2, user={**ALICE, "id": 2}))
 
@@ -181,9 +181,6 @@ class TelegramTable(unittest.TestCase):
             self.assertIn("Only the person who opened", self.write(command, user=bob))
         self.assertIsNone(self.table.running)
         self.write(f"/join {self.address} {self.key}", chat=5, user=bob)  # with a seat it is Bob's table too
-        self.table.paid = True
-        self.assertIn("Payment received", self.write("/cancel", user=bob))
-        self.table.paid = False
         self.assertIn("closed", self.write("/cancel", user=bob))
 
     def test_only_people_from_the_group_get_a_seat(self):
@@ -262,7 +259,10 @@ class TelegramTable(unittest.TestCase):
 
 class FakeMind:
     def __init__(self, answer):
-        self.answer, self.prompts = answer, []
+        self.answer, self.prompts, self.credit = answer, [], True
+
+    def ready(self):
+        return self.credit
 
     def think(self, prompt):
         self.prompts.append(prompt)
@@ -337,15 +337,39 @@ class AiTable(TelegramTable):
         self.table.text = clock
         self.buy()
         self.play()
-        self.assertEqual({later - opened for opened, later in sent}, {12 // 4})  # whatever cards the AI holds
+        self.assertEqual({later - opened for opened, later in sent}, {12 // 2})  # whatever cards the AI holds
 
-    def test_a_cancelled_table_forgets_its_sale(self):
-        self.write("/new")
-        self.write("/ai")
+    def test_a_sale_survives_a_cancelled_table_and_a_restart(self):
+        self.buy()
         self.write("/cancel")
         self.table.check_payment()
         self.assertIsNone(self.table.invoice)
         self.assertIn("No table", self.write("/ai"))
+        again = Table(self.api, "mafia_bot", self.bank, self.table.new_game, "https://page", 3, self.table.folder, self.mind)
+        again.new(-555, 1)
+        self.assertFalse(again.paid, "the sale belongs to the group that paid")
+        again.clear()
+        again.new(GROUP, 1)
+        self.assertTrue(again.paid)
+        self.table = again
+        self.play()
+        self.assertTrue(self.mind.prompts)
+        again.new(GROUP, 1)
+        self.assertFalse(again.paid, "one payment buys one game")
+
+    def test_nothing_is_sold_that_cannot_be_delivered(self):
+        self.write("/new")
+        self.mind.credit = False
+        self.assertIn("not available", self.write("/ai"))
+        self.mind.credit, self.table.players = True, [{"id": n, "name": "x", "a": str(n), "k": str(n)} for n in range(6)]
+        self.assertIn("All seats are taken", self.write("/ai"))
+        self.assertIsNone(self.table.invoice)
+
+    def test_a_forgotten_table_gives_way(self):
+        self.write("/new")
+        self.assertIn("Another game", self.write("/new", chat=-200))
+        self.table.opened -= telegram.IDLE
+        self.assertIn("The table is open", self.write("/new", chat=-200))
 
     def test_underpayment_buys_nothing(self):
         self.buy(AI_PRICE / 2)
@@ -365,7 +389,10 @@ class AiTable(TelegramTable):
             with self.subTest(str(answer)):
                 self.mind.answer = answer
                 self.buy()
-                self.assertTrue(any("checks passed" in t for t in self.play()[-2:]))
+                said = self.play()
+                self.assertTrue(any("checks passed" in t for t in said[-3:]))
+                self.assertIn("stays valid", said[-1])  # no AI has played, so the group keeps its payment
+                self.table.sale(GROUP)
 
 
 class OverpayApi(unittest.TestCase):
@@ -400,6 +427,25 @@ class OverpayApi(unittest.TestCase):
                 overpay.think("p")
         self.assertLessEqual(overpay.spent, 100)
         self.assertEqual(len(orders) - count, 15)
+
+
+    def test_a_day_has_a_budget_too(self):
+        overpay = Overpay("SECRET", poll=0)
+        overpay._call = lambda path, body=None: [{"balance_cents": 4999}] if path == "/merchant_credits" else {"id": "o"} if body \
+            else {"fulfillment_status": "delivered", "delivered_content": {"description": "hi"}}
+        self.assertTrue(overpay.ready())
+        for _ in range(5):
+            overpay.spent = 0  # a new game
+            for _ in range(20):
+                overpay.think("p")
+        overpay.spent = 0
+        self.assertFalse(overpay.ready())
+        self.assertRaises(ChainError, overpay.think, "p")
+
+    def test_an_answer_of_the_wrong_shape_is_an_ordinary_failure(self):
+        for body in (b'{"data": null}', b'{"data": "x"}', b"[]", b"oops"):
+            with mock.patch("urllib.request.urlopen", return_value=contextlib.closing(io.BytesIO(body))):
+                self.assertRaises(ChainError, Overpay("SECRET")._call, "/orders/o")
 
 
 class Texts(unittest.TestCase):

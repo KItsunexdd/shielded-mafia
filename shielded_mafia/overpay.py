@@ -3,6 +3,7 @@
 An AI seat is given only what that seat may know: its own role, its own night
 answers and the public history. Overpay and its model provider see that prompt.
 """
+import http.client
 import json
 import time
 import urllib.error
@@ -14,6 +15,7 @@ from .chain import ChainError
 INFERENCE = "7d695e95-6c9c-5a26-a685-57fec7f8bfad"
 MODEL = "~anthropic/claude-haiku-latest"
 CAP_CENTS = 5  # the most a single thought may cost
+DAY_CENTS = 500  # the most one day may cost, whoever opens the tables
 GAME_CENTS = 100  # the most one game may cost; after that the seats play scripted moves
 
 
@@ -21,6 +23,7 @@ class Overpay:
     def __init__(self, token, base="https://overpay.com/api/v1", poll=1.5, timeout=60):
         self.token, self.base, self.poll, self.timeout = token, base, poll, timeout
         self.spent = 0  # cents in this game, counting the full cap until the real price is known
+        self.today = (None, 0)  # the day and its cents, counted the same way
 
     def _call(self, path, body=None):
         request = urllib.request.Request(
@@ -28,16 +31,34 @@ class Overpay:
             {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(request, timeout=30) as answer:
-                return json.load(answer)["data"]
+                data = json.load(answer)["data"]
+            if not isinstance(data, (dict, list)):
+                raise ValueError
+            return data
         except urllib.error.HTTPError as error:
             raise ChainError(f"Overpay: HTTP {error.code}") from None
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
             raise ChainError("Overpay: no usable answer") from None
 
+    def ready(self):
+        """Is there enough prepaid credit for one whole game, today as well?"""
+        try:
+            credits = sum(c["balance_cents"] for c in self._call("/merchant_credits"))
+        except (ChainError, KeyError, TypeError):
+            return False
+        return credits >= GAME_CENTS and self._day() + GAME_CENTS <= DAY_CENTS
+
+    def _day(self, cents=0):
+        day, spent = self.today
+        now = time.strftime("%Y-%m-%d")
+        self.today = now, (spent if day == now else 0) + cents
+        return self.today[1]
+
     def think(self, prompt):
-        if self.spent + CAP_CENTS > GAME_CENTS:
-            raise ChainError("Overpay: this game has used up its budget")
+        if self.spent + CAP_CENTS > GAME_CENTS or self._day() + CAP_CENTS > DAY_CENTS:
+            raise ChainError("Overpay: the budget is used up")
         self.spent += CAP_CENTS
+        self._day(CAP_CENTS)
         order = self._call("/orders", {
             "listing_id": INFERENCE, "pay": "merchant_credits", "authorization_cents": CAP_CENTS,
             "buyer_note": json.dumps({"model": MODEL, "prompt": prompt})})
@@ -50,7 +71,9 @@ class Overpay:
             state = order.get("fulfillment_status")
             if state == "delivered":
                 cost = order.get("captured_cents")
-                self.spent -= CAP_CENTS - (cost if type(cost) in (int, float) and 0 <= cost <= CAP_CENTS else CAP_CENTS)
+                back = CAP_CENTS - (cost if type(cost) in (int, float) and 0 <= cost <= CAP_CENTS else CAP_CENTS)
+                self.spent -= back
+                self._day(-back)
                 content = order.get("delivered_content")
                 content = json.loads(content) if isinstance(content, str) else content
                 return str(content["description"])
@@ -78,7 +101,7 @@ class AiBot(Bot):
     def __init__(self, chain, seat, seed, overpay, lang="en"):
         super().__init__(chain, seat, seed)
         self.overpay, self.language = overpay, {"en": "English", "ru": "Russian"}[lang]
-        self.history, self.speeches, self.fallbacks, self.plan = [], [], 0, {}
+        self.history, self.speeches, self.fallbacks, self.thoughts, self.plan = [], [], 0, 0, {}
 
     def prompt(self, phase, alive):
         know = [f"You are seat {self.seat}. Your role is {self.card['role']}."]
@@ -100,9 +123,10 @@ class AiBot(Bot):
             return None
         try:
             vote, speech = parse(self.overpay.think(self.prompt(phase, alive)), set(alive) - {self.seat})
-        except (ChainError, ValueError, KeyError, TypeError):
+        except (ChainError, ValueError, KeyError, TypeError, AttributeError):
             self.fallbacks += 1
             return None
+        self.thoughts += 1
         self.plan = {phase: vote}
         return speech if phase[0] == "D" else None
 

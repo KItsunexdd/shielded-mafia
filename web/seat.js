@@ -71,7 +71,10 @@ async function draw() {
   const mine = table && table.game === role.g;
   if (mine) $("join").before($("vote")); // came from the bot's link: the vote goes first
   // Anybody can post a link, so its host key is trusted only if that key signed the role.
-  if (mine && table.host && !role.host && await ShieldedMafia.signed(role.memo, table.host)) save(ROLE, Object.assign(role, { host: table.host }));
+  if (mine && table.host && !role.host && await ShieldedMafia.signed(role.memo, table.host)) {
+    save(ROLE, Object.assign(role, { host: table.host }));
+    save(KEY, Object.assign(key, { game: role.g })); // only a proven role uses the key up
+  }
   $("role").textContent = `${t(role.role)}, ${t("seat")} ${role.s}`;
   problem("doubt", await Play.doubt(role.memo, role, key, role.host || (mine ? table.host : null))
     || (mine && table.host && role.host && table.host !== role.host ? "twoHosts" : null));
@@ -128,11 +131,12 @@ $("read").onclick = async () => {
   // The first memo is kept. A second, different one with the same signature means two stories.
   const before = !wrong && d.g === role?.g && (d.t === "R" ? role.memo : d.t === "I" ? role.memos?.[d.p] : null);
   if (!wrong && d.t === "I" && table?.game === d.g && d.p[1] > table.phase[1]) wrong = "noNight";
-  else if (before && before !== memo && role.host) wrong = await ShieldedMafia.signed(memo, role.host) ? "twoStories" : "forged";
+  else if (before && before !== memo) wrong = !host ? "noHost" : !await ShieldedMafia.signed(memo, host) ? "forged"
+    : await ShieldedMafia.signed(before, host) ? "twoStories" : null;
   problem("memoError", wrong); note = null;
   if (wrong) return draw();
   if (d.t === "C") note = ["promise", d.c];
-  if (d.t === "R" && before !== memo) { save(KEY, { ...key, game: d.g }); save(ROLE, { ...d, memo, answers: {} }); choice = null; }
+  if (d.t === "R" && before !== memo) { save(ROLE, { ...d, memo, answers: {} }); choice = null; }
   if (d.t === "I") save(ROLE, { ...role, answers: { ...role.answers, [d.p]: d.f }, memos: { ...role.memos, [d.p]: memo } });
   $("memo").value = ""; draw();
 };

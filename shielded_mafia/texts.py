@@ -60,7 +60,9 @@ EN = {
     "bot_name": "Bot {seat}",
     "ai_name": "AI {seat}",
     "speech": "{who}: {text}",
-    "ai_off": "AI players are not set up on this server. Scripted ones are free.",
+    "ai_off": "AI players are not available on this server now. Scripted ones are free.",
+    "ai_no_seat": "All seats are taken by people, so there is nothing to sell you.",
+    "ai_kept": "You paid for AI players and they did not play. The payment stays valid for the next table in this group.",
     "ai_offer": "AI players argue, lie and vote for the empty seats in one game.\n"
                 "Price: {price} TAZ (test coins). Pay from any Zcash testnet wallet:\n{link}\n"
                 "The same as a QR code: {page}\n\n"
@@ -130,7 +132,9 @@ RU = {
     "bot_name": "Бот {seat}",
     "ai_name": "ИИ {seat}",
     "speech": "{who}: {text}",
-    "ai_off": "ИИ-игроки на этом сервере не настроены. Игроки-скрипты бесплатны.",
+    "ai_off": "ИИ-игроки на этом сервере сейчас недоступны. Игроки-скрипты бесплатны.",
+    "ai_no_seat": "Все места заняты людьми, продавать нечего.",
+    "ai_kept": "ИИ-игроки оплачены, но не сыграли. Оплата действует для следующего стола в этой группе.",
     "ai_offer": "ИИ-игроки спорят, врут и голосуют за пустые места в одной игре.\n"
                 "Цена: {price} TAZ (тестовые монеты). Оплата из любого тестового кошелька Zcash:\n{link}\n"
                 "То же самое QR-кодом: {page}\n\n"

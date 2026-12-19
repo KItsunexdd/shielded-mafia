@@ -1,7 +1,7 @@
 "use strict";
 const T = {
 en: {
-  other: "Русский", otherShort: "RU", soundOn: "Sound: on", soundOff: "Sound: off", navReal: "A real testnet game", navShort: "Real game",
+  other: "Русский", otherShort: "RU", soundOn: "Sound: on", soundOff: "Sound: off", friends: "Playing with friends on Zcash testnet? This is the page every player uses.", navReal: "A real testnet game", navShort: "Real game",
   title: "Mafia where the host is a suspect too.",
   lead: "Find the mafia among five players. Then decide whether the host cheated. Its promise is locked in a block before the cards are dealt, so its lies leave proof.",
   start: "Take a seat", crooked: "Face a crooked host", card: "Your card:", cards: { any: "Any", detective: "Detective", mafia: "Mafia" }, practice: "Practice table: the network is simulated in your browser. The signatures and the audit are real. Takes about two minutes.",
@@ -45,7 +45,7 @@ en: {
   passed: "Checks passed: {n}", again: "Play again", file: "Save this game file", real: "See a real game on Zcash testnet",
   noKeys: "This browser can't make Ed25519 keys. Please use a current version of Chrome, Firefox or Safari.", broken: "Something went wrong. Please start a new game." },
 ru: {
-  other: "English", otherShort: "EN", soundOn: "Звук: вкл.", soundOff: "Звук: выкл.", navReal: "Настоящая игра из тестнета", navShort: "Из тестнета",
+  other: "English", otherShort: "EN", soundOn: "Звук: вкл.", soundOff: "Звук: выкл.", friends: "Играете компанией в тестнете Zcash? Вот страница, которой пользуется каждый игрок.", navReal: "Настоящая игра из тестнета", navShort: "Из тестнета",
   title: "Мафия, где ведущий тоже под подозрением.",
   lead: "Найди мафию среди пяти игроков. Потом реши, жульничал ли ведущий. Его обещание записано в блок ещё до раздачи карт, поэтому обман оставляет след.",
   start: "Сесть за стол", crooked: "Сыграть против жулика", card: "Твоя карта:", cards: { any: "Любая", detective: "Комиссар", mafia: "Мафия" }, practice: "Учебный стол: сеть имитируется в твоём браузере. Подписи и проверка настоящие. Партия длится около двух минут.",

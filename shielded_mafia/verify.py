@@ -30,10 +30,14 @@ def held(data, memo):
     """A player holds `memo`. Did the game wallet send it? The viewing key can't show a lie that
     came from another wallet, but the host's signature on the player's copy can.
     Returns "same", "lie" or "foreign" (not signed by this game's host, so it proves nothing)."""
-    memo = memo.strip()
-    d, sent = protocol.parse(memo), [r["memo"] for r in data["records"] if r["dir"] == "out"]
-    commit = next((c for m in sent if (c := protocol.parse(m)) and c["t"] == "C"), None)
-    if not d or d["t"] == "A" or not commit or d["g"] != data["reveal"]["game"] or not protocol.signed(memo, commit["h"]):
+    memo, game = memo.strip(), data["reveal"]["game"]
+    out = sorted((r for r in data["records"] if r["dir"] == "out"), key=protocol.order)
+    read = [(r, m) for r in out if (m := protocol.parse(r["memo"])) and m["g"] == game]
+    # The host keeps the spending key, so it could repeat a lie from the game wallet after the end.
+    end = min((r["height"] for r, m in read if m["t"] == "E"), default=float("inf"))
+    sent = [r["memo"] for r in out if r["height"] <= end]
+    d, commit = protocol.parse(memo), next((m for _, m in read if m["t"] == "C"), None)
+    if not d or d["t"] == "A" or not commit or d["g"] != game or not protocol.signed(memo, commit["h"]):
         return "foreign"
     return "same" if memo in sent else "lie"
 
@@ -81,7 +85,7 @@ def _verify(data, checks, timeline):
 
     commits = announced("C")
     # An auditor scans from the birthday the host names, so a late one could hide earlier commitments.
-    known = commits and type(reveal.get("birthday")) is int and reveal["birthday"] <= commits[0][0]["height"]
+    known = commits and type(reveal.get("birthday")) is int and 0 < reveal["birthday"] <= commits[0][0]["height"]
     if not check("Exactly one commitment is on chain", known and len(commits) == 1,
                  f"found {len(commits)}" if known or not commits else "the host names a first block after its promise"):
         return

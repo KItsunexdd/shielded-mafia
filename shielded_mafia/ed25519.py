@@ -101,9 +101,13 @@ def valid_key(public):
 def verify(public, message, signature):
     if len(public) != 32 or len(signature) != 64:
         return False
+    # With a good key only one odd signature is left that libraries disagree about: its first half
+    # is the neutral point. An honest signer never makes it.
+    if not valid_key(public) or signature[:32] == _pack(ZERO):
+        return False
     a, r = _unpack(public), _unpack(signature[:32])
     s = int.from_bytes(signature[32:], "little")
-    if a is None or r is None or s >= L:
+    if r is None or s >= L:
         return False
     k = _hash(signature[:32], public, message) % L
     return _pack(_mul(s, BASE)) == _pack(_add(r, _mul(k, a)))

@@ -38,17 +38,22 @@
   }
 
   const unhex = t => Uint8Array.from(t.match(/../g), b => parseInt(b, 16));
+  const known = new Map(); // public key -> is it good
   async function signed(memo, publicKey) { // the signature covers everything before it
     try {
       const key = await crypto.subtle.importKey("raw", unhex(publicKey), "Ed25519", false, ["verify"]);
       const at = memo.lastIndexOf(',"x":"');
+      // With a good key only one odd signature is left that libraries disagree about: its first half
+      // is the neutral point. An honest signer never makes it.
+      if (!known.has(publicKey)) known.set(publicKey, validKey(publicKey));
+      if (!known.get(publicKey) || memo.startsWith("01" + "0".repeat(62), at + 6)) return false;
       return await crypto.subtle.verify("Ed25519", key, unhex(memo.slice(at + 6, at + 134)),
         new TextEncoder().encode(memo.slice(0, at)));
     } catch { return false; }
   }
 
-  // Ed25519 point arithmetic, only to refuse keys outside the large prime-order group:
-  // libraries disagree about which signatures such keys make.
+  // Ed25519 point arithmetic, only to refuse points outside the large prime-order group:
+  // libraries disagree about which signatures with such points are valid.
   const Q = 2n ** 255n - 19n, ORDER = 2n ** 252n + 27742317777372353535851937790883648493n;
   const mod = x => ((x % Q) + Q) % Q;
   const power = (x, n) => { let r = 1n; for (x = mod(x); n; n >>= 1n, x = x * x % Q) if (n & 1n) r = r * x % Q; return r; };
@@ -131,9 +136,12 @@
   // A player holds `memo`. Did the game wallet send it? The viewing key can't show a lie that came
   // from another wallet, but the host's signature on the player's copy can.
   async function held(data, memo) {
-    const text = memo.trim(), d = parse(text), sent = data.records.filter(r => r.dir === "out").map(r => r.memo);
-    const commit = sent.map(parse).find(c => c && c.t === "C");
-    if (!d || d.t === "A" || !commit || d.g !== data.reveal.game || !await signed(text, commit.h)) return "foreign";
+    const text = memo.trim(), d = parse(text), game = data.reveal.game, out = data.records.filter(r => r.dir === "out").sort(byOrder);
+    const read = out.map(r => [r, parse(r.memo)]).filter(([, m]) => m && m.g === game);
+    // The host keeps the spending key, so it could repeat a lie from the game wallet after the end.
+    const end = Math.min(...read.filter(([, m]) => m.t === "E").map(([r]) => r.height)), sent = out.filter(r => r.height <= end).map(r => r.memo);
+    const commit = read.map(([, m]) => m).find(m => m.t === "C");
+    if (!d || d.t === "A" || !commit || d.g !== game || !await signed(text, commit.h)) return "foreign";
     return sent.includes(text) ? "same" : "lie";
   }
 
@@ -163,7 +171,7 @@
 
     const commits = announced("C");
     // An auditor scans from the birthday the host names, so a late one could hide earlier commitments.
-    const known = commits.length && Number.isInteger(reveal.birthday) && reveal.birthday <= commits[0][0].height;
+    const known = commits.length && Number.isInteger(reveal.birthday) && reveal.birthday > 0 && reveal.birthday <= commits[0][0].height;
     if (!check("Exactly one commitment is on chain", known && commits.length === 1,
       known || !commits.length ? `found ${commits.length}` : "the host names a first block after its promise")) return;
     const [record, commit, told] = commits[0], key = commit.h;

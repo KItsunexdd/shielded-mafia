@@ -39,7 +39,7 @@ def play(host, bots, say=show, heard=None):
                 for other in minds:
                     other.speeches.append({"seat": bot.seat, "said": speech})
         if minds and phase[0] == "N":  # an AI citizen has nothing to think about, and a quick answer would show it
-            host.chain.wait(host.begin + host.window // 4)
+            host.chain.wait(host.begin + host.window // 2)
         accused = None
         if phase[0] == "D":
             for bot in living:
@@ -60,10 +60,11 @@ def play(host, bots, say=show, heard=None):
 def report(data, memo=None):
     checks, timeline = verify.verify(data)
     print("\nAUDIT")
-    print("  Compare with what you saw before the game:")
-    print(f"  commitment {verify.promise(data)}")
-    for seat, player in enumerate(data["reveal"]["roster"], 1):
-        print(f"  seat {seat} key {player['k'][:16]}")
+    if len(checks) > 1 or checks[0]["ok"]:
+        print("  Compare with what you saw before the game:")
+        print(f"  commitment {verify.promise(data)}")
+        for seat, player in enumerate(data["reveal"]["roster"], 1):
+            print(f"  seat {seat} key {player['k'][:16]}")
     print()
     for c in checks:
         print(f"  {'PASS' if c['ok'] else 'FAIL'}  {c['name']}{'  <- ' + c['detail'] if c['detail'] else ''}")

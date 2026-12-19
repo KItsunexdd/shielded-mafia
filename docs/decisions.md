@@ -18,8 +18,10 @@
 | A night answer must belong to a played night | A second review found that a host could sign an "answer" for a phase that never was: both audits passed and the detective was fooled. Now the memo grammar, both audits and the player's page refuse it |
 | A memo the player holds can be checked against the opened wallet | A third review found the gap: a viewing key shows one wallet, and a host has others. It could tell the truth from the game wallet and lie to the same player from another. The lie carries the host's signature, so now the page and the audit use it as proof |
 | A voting link is not trusted by itself | Anybody can post a link in a group. One with a stranger's key made the page call the honest host a forger. Now the key counts only if it signed the role |
-| AI seats answer at the same block every night | An AI citizen has nothing to think about, so a quick answer told the group that nobody at the AI seats was special |
-| Only the table's own people can start or close it | Anybody in the group could close a table whose AI players were already paid for |
+| AI seats answer in the middle of every night | An AI citizen has nothing to think about, so a quick answer told the group that nobody at the AI seats was special |
+| Only the table's own people can start or close it | Anybody in the group could close somebody else's table |
+| A sale is written to disk and survives a failed game | A shielded payment shows no sender, so we can't send it back. Instead it stays valid until AI players have really played |
+| The one odd signature that libraries disagree about is refused | Our Python accepted it and Node.js didn't. A player could have made one audit accuse an honest host |
 | AI players speak after the people | They used to talk the moment a day opened, so nobody could convince them of anything |
 | Memos that are not text count too | Our wallet adapter skipped them, so a host could have written something that the audit never saw. Now any such memo fails the check |
 | One key, one game | The game id is short, so a patient host could search for a second game with the same one and replay an old ballot of a reused key. The bot refuses a used key before the deal, the player's page after it |
@@ -36,3 +38,7 @@
 | A last call before each phase closes | On a live table a payment can fail without a word. Four blocks before the end the bot tells the group how many ballots are in blocks, and tells each person in private whether theirs is. It never says what a ballot holds |
 | The bot names the roles after the reveal | The viewing key is public by then, and players want to know who the mafia was without opening a file |
 | No betting | Out of scope and against the event rules |
+
+## Three bugs only a real run could show
+
+Our first testnet game passed every test and the host's own audit. A separate watch-only wallet then failed it: a viewing key does not show the sending side of a payment that a wallet makes to itself, and the host had written its promises to its own address. Now every promise goes to all six players, and the audit checks that each got the same one. The second bug appeared in protocol 2: a fresh watch-only wallet refuses to derive an address again once it has found a payment there, so the audit stopped with an error on an honest game. It now asks the wallet whether the address is its own. The third waited at the live table: in a rehearsal with real wallets the player page showed no buttons at night, because the tests covered its library and not the page. A test now opens the whole page for every role, phase and language.
