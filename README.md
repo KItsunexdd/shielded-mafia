@@ -41,7 +41,7 @@ What each Zcash feature does is in section 3, what the audit can't prove is in s
 | Audit from the chain, with a new watch-only wallet that gets only the published key | Passed for all three |
 | Browser game against scripted players and a host that may cheat | Works. The host always cheats in your first game and in about half of the later ones. The **network is simulated**; hashes, signatures and the audit are real |
 | Telegram table for live players | A whole game rehearsed on testnet with real wallets and a stand-in chat. The real bot runs, but no group of people has played in it yet |
-| AI players paid in TAZ, with Overpay inference | A whole game sold and played with real orders |
+| AI players sold for TAZ, running on Overpay inference | One whole game, with five real Overpay orders. The buyer was our own test wallet |
 | Ballots from a player's own wallet | Work from separate desktop wallets (zecd). Phone wallets are not yet tried |
 
 ## 1. Team
@@ -199,7 +199,7 @@ python3 -m shielded_mafia telegram --page https://kitsunexdd.github.io/shielded-
 
 Add the bot to a group as an admin and send `/new`. Players open the [player page](https://kitsunexdd.github.io/shielded-mafia/play.html), create a key and send the bot `/join` in private. Before any role is dealt, the bot shows the promise and everybody's key, so each player can check their own. `/begin` starts the game and `/link` repeats the voting link. Four blocks before a phase closes, the bot tells each person in private whether their ballot has been mined, so a failed payment doesn't cost a vote. After the audit it tells the group who was who. The group is also the place to watch: it gets every public announcement.
 
-**AI players (optional, paid).** Add `OVERPAY_TOKEN=...` to `.env`. In a group, `/ai` shows a Zcash payment request for 0.005 TAZ, as a link and a QR code, with an address made for that sale. When the payment is mined, AI players take the empty seats for one game. By day they first let people write for about two minutes, read it, then argue and vote. If the AI fails or is slow, the seat plays a scripted move. Each thought is one [Overpay](https://overpay.com) inference order. It is capped at 5 cents, a game at $1 and a day at $5; after that the seats play scripted moves. The bot sells only when the prepaid credit covers a whole game. A sale belongs to the group: if the table is cancelled, the game fails or no AI answers, the payment counts for the next table. The host's prepaid credits pay for it; testnet coins have no value, so this is a test payment, not income.
+**AI players (optional, paid).** Add `OVERPAY_TOKEN=...` to `.env`. In a group, `/ai` shows a Zcash payment request for 0.005 TAZ, as a link and a QR code, with an address made for that sale. When the payment is mined, AI players take the empty seats for one game. By day they first let people write for about two minutes, read it, then argue and vote. If the AI fails or is slow, the seat plays a scripted move. Each thought is one [Overpay](https://overpay.com) inference order. It is capped at 5 cents, a game at $1 and a day at $5; after that the seats play scripted moves. The bot sells only when the prepaid credit covers a whole game. A sale belongs to the group: if the table is cancelled, the game fails or no AI answers, the payment counts for the next table. The game ends with a receipt in the chat, and the game file lists the Overpay order ids. The host's prepaid credits pay for it; testnet coins have no value, so this is a test payment, not income.
 
 ## 6. Testing
 

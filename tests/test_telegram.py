@@ -259,7 +259,7 @@ class TelegramTable(unittest.TestCase):
 
 class FakeMind:
     def __init__(self, answer):
-        self.answer, self.prompts, self.credit = answer, [], True
+        self.answer, self.prompts, self.credit, self.orders = answer, [], True, []
 
     def ready(self):
         return self.credit
@@ -301,6 +301,8 @@ class AiTable(TelegramTable):
         group = self.play()
         self.assertTrue(any("checks passed" in t for t in group), group[-3:])
         self.assertTrue(any(t.endswith("I trust nobody.") for t in group))
+        self.assertEqual(self.api.files[-1]["ai"]["answers"], len(self.mind.prompts))
+        self.assertTrue(any("answers bought from Overpay" in t for t in group))
         self.assertFalse(self.write("/new") and self.table.paid, "one payment buys one game")
 
     def test_ai_players_hear_what_living_people_write_by_day(self):
@@ -404,6 +406,7 @@ class OverpayApi(unittest.TestCase):
         self.assertEqual(overpay.think("p"), "hi")
         self.assertEqual([c[0] for c in calls], ["/orders", "/orders/o1", "/orders/o1"])
         self.assertEqual(calls[0][1]["authorization_cents"], 5)
+        self.assertEqual(overpay.orders, ["o1"])
 
     def test_a_game_cannot_cost_more_than_its_budget(self):
         overpay, orders, price = Overpay("SECRET", poll=0), [], 0.04

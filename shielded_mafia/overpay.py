@@ -23,6 +23,7 @@ class Overpay:
     def __init__(self, token, base="https://overpay.com/api/v1", poll=1.5, timeout=60):
         self.token, self.base, self.poll, self.timeout = token, base, poll, timeout
         self.spent = 0  # cents in this game, counting the full cap until the real price is known
+        self.orders = []  # their ids in this game, for the receipt
         self.today = (None, 0)  # the day and its cents, counted the same way
 
     def _call(self, path, body=None):
@@ -65,6 +66,7 @@ class Overpay:
         number = order.get("id") or order.get("order_id")
         if not number:
             raise ChainError("Overpay: the order has no id")
+        self.orders.append(str(number))
         deadline = time.time() + self.timeout
         while time.time() < deadline:
             order = self._call(f"/orders/{number}")

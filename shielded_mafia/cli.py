@@ -32,7 +32,8 @@ def play(host, bots, say=show, heard=None):
             bot.history, bot.speeches, bot.plan = [dict(h) for h in history], list(said), {}
         for bot in minds:
             if host.chain.height() > host.end - host.window // 3:
-                break  # no time left to think and still get a ballot mined: the rest play scripted moves
+                bot.fallbacks += phase[0] == "D"  # no time left to think and still get a ballot mined
+                continue
             speech = bot.consider(phase, host.alive)
             if speech:
                 say("speech", seat=bot.seat, text=speech)

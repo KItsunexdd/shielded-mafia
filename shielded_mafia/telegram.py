@@ -266,7 +266,7 @@ class Table:
                 json.dump({"chat": chat, "wallet": getattr(table, "name", None), "reveal": state}, f)
 
         if smart:
-            self.overpay.spent = 0
+            self.overpay.spent, self.overpay.orders = 0, []
         try:
             table = self.new_game()
             seats = list(range(1, rules.SEATS + 1))
@@ -299,6 +299,9 @@ class Table:
                         settle=self.settle, keep=keep)
             reveal = play(host, bots, announce, heard=lambda: self.talk[-12:])
             data = {"network": "testnet", **verify.transcript(table, reveal)}
+            if smart:
+                data["ai"] = {"price_taz": AI_PRICE, "orders": self.overpay.orders, "cents": round(self.overpay.spent, 4),
+                              "answers": sum(b.thoughts for b in bots), "scripted_instead": sum(b.fallbacks for b in bots)}
             path = self.folder / f"game-{host.game}.json"
             path.write_text(json.dumps(data, indent=1))
             checks, _ = verify.verify(data)
@@ -307,6 +310,8 @@ class Table:
                 self.send(chat, "roles", list="\n".join(
                     f"{s}. {names[s]}: {say(lang, 'as_' + role)}" for s, role in verify.roles_of(data).items()))
             self.send(chat, "audit_failed" if bad else "passed", name=bad, count=len(checks))
+            if smart:
+                self.send(chat, "receipt", **{k: v for k, v in data["ai"].items() if k != "orders"})
             self.publish(chat, path)
             kept.unlink()
             if smart and any(b.thoughts for b in bots):

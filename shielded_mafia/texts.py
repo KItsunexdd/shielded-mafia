@@ -61,6 +61,8 @@ EN = {
     "ai_name": "AI {seat}",
     "speech": "{who}: {text}",
     "ai_off": "AI players are not available on this server now. Scripted ones are free.",
+    "receipt": "AI players, paid {price_taz} TAZ: {answers} answers bought from Overpay for {cents} US cents. "
+               "Moves scripted because the AI failed or was late: {scripted_instead}.",
     "ai_no_seat": "All seats are taken by people, so there is nothing to sell you.",
     "ai_kept": "You paid for AI players and they did not play. The payment stays valid for the next table in this group.",
     "ai_offer": "AI players argue, lie and vote for the empty seats in one game.\n"
@@ -133,6 +135,8 @@ RU = {
     "ai_name": "ИИ {seat}",
     "speech": "{who}: {text}",
     "ai_off": "ИИ-игроки на этом сервере сейчас недоступны. Игроки-скрипты бесплатны.",
+    "receipt": "ИИ-игроки, оплачено {price_taz} TAZ: ответов куплено у Overpay: {answers}, за {cents} цента США. "
+               "Ходов по скрипту, потому что ИИ не ответил или опоздал: {scripted_instead}.",
     "ai_no_seat": "Все места заняты людьми, продавать нечего.",
     "ai_kept": "ИИ-игроки оплачены, но не сыграли. Оплата действует для следующего стола в этой группе.",
     "ai_offer": "ИИ-игроки спорят, врут и голосуют за пустые места в одной игре.\n"
