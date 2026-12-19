@@ -36,6 +36,9 @@ h2{font:600 24px/1.25 ui-serif,Georgia,serif;margin:0 0 10px}
 .seat.out svg{opacity:.25}.seat.out b{text-decoration:line-through;color:var(--soft)}
 .seat.me::after{content:attr(data-you);position:absolute;top:10px;right:10px;font-size:13px;font-weight:600;border:1px solid currentColor;border-radius:5px;padding:1px 7px}
 .seat .role-mafia{color:var(--red);font-weight:600}.seat .role-detective{color:var(--gold);font-weight:600}
+textarea{width:100%;font:14px/1.4 ui-monospace,monospace;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical}
+.error{color:var(--red);font-weight:600}
+.seat .claim{border-left:3px solid var(--gold);padding-left:7px;margin-top:4px}
 .seat.bubble{border-color:var(--ink)}
 .act{margin-top:16px;min-height:118px}
 .act p{margin:0 0 10px;font-weight:600}
