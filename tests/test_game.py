@@ -455,7 +455,8 @@ class BrowserAudit(unittest.TestCase):
         games += [forged for n in (1, 5) for _, forged in cheats(games[n])]
         games += [{**games[2], "records": games[2]["records"] + [{**r, "memo": m, "txid": "f" * 64}]}
                   for _, r, m in framing(games[2], 10**6)]
-        games += [{}, {**games[0], "reveal": {}}, {**games[0], "ballots": []}]
+        games += [{}, {**games[0], "reveal": {}}, {**games[0], "ballots": []},
+                  {**games[0], "records": [{**r, "address": None} for r in games[0]["records"]]}]
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "games.json"
             path.write_text(json.dumps(games))
@@ -539,7 +540,7 @@ class BrowserAudit(unittest.TestCase):
         script = ("const P=require(process.argv[1]);(async()=>{const k=await P.newKey();"
                   "const m=await P.ballot(k.secret,'0badcafe','D2',3,7);"
                   "console.log(JSON.stringify([k.public,m,P.link('utest1abc',m),"
-                  "P.table('#g=0badcafe&p=D2&a=1,3&n=Ada%2C%20K,%D0%90,%ZZ'),P.table('#g=x&p=D2&a=1'),P.read('{}')]))})()")
+                  "P.table('#g=0badcafe&p=D2&a=1,3&h='+k.public+'&n=Ada%2C%20K,%D0%90,%ZZ'),P.table('#g=0badcafe&p=D2&a=1'),P.read('{}')]))})()")
         out = subprocess.run(["node", "-e", script, str(ROOT / "web/play.js")],
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -548,9 +549,9 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual((protocol.parse(memo)["v"], protocol.parse(memo)["n"]), (3, 7))
         packed = link.split("memo=")[1]
         self.assertEqual(base64.urlsafe_b64decode(packed + "=" * (-len(packed) % 4)).decode(), memo)
-        self.assertEqual(table, {"game": "0badcafe", "phase": "D2", "alive": [1, 3], "host": None,
+        self.assertEqual(table, {"game": "0badcafe", "phase": "D2", "alive": [1, 3], "host": public,
                                  "names": ["Ada, K", "А", ""]})
-        self.assertEqual((bad_table, bad_card), (None, None))
+        self.assertEqual((bad_table, bad_card), (None, None))  # a link without the host's key is no link
 
     def test_player_page_offers_a_choice_to_every_role(self):
         """Runs the whole page, not only its library: a night without buttons once got past every other test."""
@@ -566,13 +567,20 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual(page["bill"], [False, "zcash:utest1" + "q" * 60 + "?amount=0.005"])
         first, role, second, answer, future, kept = page["stories"]
         self.assertEqual([first, second, kept], ["", "", "citizen"])
-        self.assertTrue("two different memos" in role and "two different memos" in answer and "not been played" in future)
+        self.assertTrue("two different memos" in role and "two different memos" in answer and "has not been played" in future)
         before, after, answer, again, unsure, first, used = page["links"]  # a stranger's link must not turn the page against the host
         self.assertIn("not signed by the host", before)
         self.assertEqual([after, answer], ["", ""])
         self.assertIn("another host key", again)
         self.assertIn("Open the voting link", unsure)
         self.assertEqual((first, used), ("citizen", "free"))
+        promise, hosts, shown, none, right, unplayed, night = page["pinned"]  # the promise names the key before any role does
+        self.assertIn("This is the host's promise", promise)
+        self.assertIn("did not sign", hosts)
+        self.assertEqual((shown, none, right), ("", 0, 3))
+        self.assertIn("later night", unplayed)
+        self.assertEqual(night, [])
+        self.assertEqual(page["trapped"], [0, 0])  # under a warning the page offers no vote at all
         self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
         self.assertIn("create a new one", page["till"][2])
         for case, (hint, buttons, link, role) in seen.items():

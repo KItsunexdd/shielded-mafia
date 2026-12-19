@@ -1,7 +1,7 @@
 """Every sentence people see, in English and Russian."""
 
 EN = {
-    "committed": "Game {game}: the host is locked in. Its promise, also in your wallet:\n{commit}\n"
+    "committed": "Game {game}: the host is locked in. Its promise, also in your wallet:\n{commit}\nThe host's key starts with {host}.\n"
                  "Block {block} will deal the roles. Nobody knows it yet.\n\n"
                  "Players' keys. Is yours right? It is the start of the last word in your /join command.\n{keys}",
     "dealt": "Roles are in the players' shielded memos.",
@@ -75,7 +75,7 @@ EN = {
 }
 
 RU = {
-    "committed": "Игра {game}: ведущий связан обещанием. Оно же пришло вам в кошельки:\n{commit}\n"
+    "committed": "Игра {game}: ведущий связан обещанием. Оно же пришло вам в кошельки:\n{commit}\nКлюч ведущего начинается с {host}.\n"
                  "Роли раздаст блок {block}, его пока не знает никто.\n\n"
                  "Ключи игроков. Твой верный? Это начало последнего слова из команды /join.\n{keys}",
     "dealt": "Роли пришли игрокам тайными сообщениями.",

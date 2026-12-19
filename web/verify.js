@@ -38,15 +38,16 @@
   }
 
   const unhex = t => Uint8Array.from(t.match(/../g), b => parseInt(b, 16));
-  const known = new Map(); // public key -> is it good
+  const known = new Map(); // point -> is it good
   async function signed(memo, publicKey) { // the signature covers everything before it
     try {
       const key = await crypto.subtle.importKey("raw", unhex(publicKey), "Ed25519", false, ["verify"]);
       const at = memo.lastIndexOf(',"x":"');
-      // With a good key only one odd signature is left that libraries disagree about: its first half
-      // is the neutral point. An honest signer never makes it.
-      if (!known.has(publicKey)) known.set(publicKey, validKey(publicKey));
-      if (!known.get(publicKey) || memo.startsWith("01" + "0".repeat(62), at + 6)) return false;
+      // Browsers disagree about signatures with a point outside the main group. An honest signer never makes one.
+      for (const point of [publicKey, memo.slice(at + 6, at + 70)]) {
+        if (!known.has(point)) known.set(point, validKey(point));
+        if (!known.get(point)) return false;
+      }
       return await crypto.subtle.verify("Ed25519", key, unhex(memo.slice(at + 6, at + 134)),
         new TextEncoder().encode(memo.slice(0, at)));
     } catch { return false; }
@@ -149,7 +150,7 @@
   const whole = ({ records, reveal, ballots, block_hash }) => ballots.length === 6 &&
     [reveal.game, reveal.secret, block_hash, ...ballots, ...reveal.roster.flatMap(p => [p.a, p.k]),
       ...records.flatMap(r => [r.txid, r.dir])].every(x => typeof x === "string") &&
-    records.every(r => [r.height, r.out, r.index || 0].every(Number.isInteger));
+    records.every(r => [r.height, r.out, r.index || 0].every(Number.isInteger) && (r.dir !== "out" || typeof r.address === "string"));
 
   async function audit(data, found) {
     if (!whole(data)) throw new TypeError("incomplete");
@@ -175,7 +176,7 @@
     if (!check("Exactly one commitment is on chain", known && commits.length === 1,
       known || !commits.length ? `found ${commits.length}` : "the host names a first block after its promise")) return;
     const [record, commit, told] = commits[0], key = commit.h;
-    found.commit = commit.c;
+    found.commit = commit.c; found.host = key;
     check("Every player got the same commitment", told, "somebody got a different promise or none");
     const nights = new Set(mine("P").map(([, d]) => d.p)); // an answer for a night nobody played is a lie no other check would see
     const own = await Promise.all(sent.map(async ([r, d]) => d && d.t !== "A" && d.g === game &&

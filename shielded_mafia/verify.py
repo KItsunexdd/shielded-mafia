@@ -51,6 +51,8 @@ def _whole(data):
         texts += [r["txid"], r["dir"]]
         if type(r["height"]) is not int or type(r["out"]) is not int or type(r["index"] or 0) is not int:
             return False
+        if r["dir"] == "out" and type(r["address"]) is not str:
+            return False
     return all(type(t) is str for t in texts) and len(data["ballots"]) == rules.SEATS
 
 
@@ -181,9 +183,9 @@ def _verify(data, checks, timeline):
           final["w"] == result, f"host said {final['w']}, chain says {result}")
 
 
-def promise(data):
-    """The commitment players saw before the game, to compare with the one in the file."""
-    return next((d["c"] for r in sorted(data["records"], key=protocol.order)
+def promise(data, part="c"):
+    """The commitment (or host key, "h") players saw before the game, to compare with the one in the file."""
+    return next((d[part] for r in sorted(data["records"], key=protocol.order)
                  if r["dir"] == "out" and (d := protocol.parse(r["memo"])) and d["t"] == "C"), None)
 
 

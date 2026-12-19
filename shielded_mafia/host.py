@@ -47,7 +47,7 @@ class Host:
         self.game = rules.game_id(commit)
         self.keep(self.reveal())
         txid = self._tell_everyone("C", c=commit, r=roster, h=key, b=target, w=self.window)
-        self.say("committed", game=self.game, commit=commit, block=target,
+        self.say("committed", game=self.game, commit=commit, block=target, host=key[:16],
                  keys={s: p["k"] for s, p in enumerate(self.roster, 1)})
         self.chain.wait(target + self.settle)
         mined = self.chain.mined_height(txid)

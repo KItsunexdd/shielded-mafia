@@ -21,7 +21,8 @@
 | AI seats answer in the middle of every night | An AI citizen has nothing to think about, so a quick answer told the group that nobody at the AI seats was special |
 | Only the table's own people can start or close it | Anybody in the group could close somebody else's table |
 | A sale is written to disk and survives a failed game | A shielded payment shows no sender, so we can't send it back. Instead it stays valid until AI players have really played |
-| The one odd signature that libraries disagree about is refused | Our Python accepted it and Node.js didn't. A player could have made one audit accuse an honest host |
+| The host's key is shown in the chat and pinned by the player's page | A fourth review signed a lie with a second key. The page trusted whichever key the voting link named, and the opened game could disown the memo. Now a second key has to appear in public, and the page stops offering votes when the keys differ |
+| Signatures that libraries disagree about are refused | Our Python accepted one and Node.js didn't. A player could have made one audit accuse an honest host |
 | AI players speak after the people | They used to talk the moment a day opened, so nobody could convince them of anything |
 | Memos that are not text count too | Our wallet adapter skipped them, so a host could have written something that the audit never saw. Now any such memo fails the check |
 | One key, one game | The game id is short, so a patient host could search for a second game with the same one and replay an old ballot of a reused key. The bot refuses a used key before the deal, the player's page after it |

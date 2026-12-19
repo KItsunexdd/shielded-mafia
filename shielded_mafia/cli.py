@@ -64,6 +64,7 @@ def report(data, memo=None):
     if len(checks) > 1 or checks[0]["ok"]:
         print("  Compare with what you saw before the game:")
         print(f"  commitment {verify.promise(data)}")
+        print(f"  host key {(verify.promise(data, 'h') or '')[:16]}")
         for seat, player in enumerate(data["reveal"]["roster"], 1):
             print(f"  seat {seat} key {player['k'][:16]}")
     print()
@@ -72,7 +73,8 @@ def report(data, memo=None):
     if memo and len(checks) > 1:
         found = verify.held(data, memo)
         print({"same": "  Your memo is one that the game wallet sent.",
-               "foreign": "  Your memo is not signed by this game's host, so it proves nothing.",
+               "foreign": "  Your memo is not signed with the key in the host's promise. If the chat or a voting link named\n"
+                          "  another host key during the game, keep that message: it shows that somebody deceived you.",
                "lie": "  Your memo is signed by the host, but the game wallet never sent it. The host told you something else."}[found])
         if found == "lie":
             print("\nAudit FAILED. Keep that memo, it is the proof.")

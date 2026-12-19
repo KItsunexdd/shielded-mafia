@@ -55,9 +55,23 @@ process.on("unhandledRejection", e => { console.error(e); process.exit(1); });
   const early = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) };
   page = open("en", early, ""); await read(page, await says("R", { s: 1, role: "citizen", ...R }));
   links.push(await read(page, await says("R", { s: 1, role: "mafia", ...R })), JSON.parse(early["shielded-mafia-role"]).role, JSON.parse(early["shielded-mafia-key"]).game || "free");
+  // The player has read the promise first. A role signed with a second key of the same host is refused, whatever the link says.
+  const pinned = [], book = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) };
+  const second = open("en", book, `#g=0badcafe&p=N1&a=1,2,3&h=${stranger.public}&n=Me,Ada,Bob`);
+  await read(second, await says("C", { c: "0badcafe" + "1".repeat(56), r: "2".repeat(64), h: host.public, b: 9, w: 6 })); pinned.push(second.memoNote.textContent || second.memoError.textContent);
+  const bare = open("en", book, "");
+  await read(bare, await says("C", { c: "0badcafe" + "1".repeat(56), r: "2".repeat(64), h: host.public, b: 9, w: 6 })); pinned[0] = bare.memoNote.textContent;
+  pinned.push(await read(second, await P.seal(stranger.secret, "R", "0badcafe", { s: 1, role: "citizen", ...R })), second.role.textContent, second.targets.children.length);
+  const good = open("en", book, `#g=0badcafe&p=N1&a=1,2,3&h=${host.public}&n=Me,Ada,Bob`);
+  await read(good, await says("R", { s: 1, role: "detective", ...R })); pinned.push(good.targets.children.length);
+  const late = open("en", book, ""); pinned.push(await read(late, await says("I", { p: "N2", s: 1, f: [2, true] })), late.answers.children.map(li => li.textContent));
+  const trapped = [];
+  for (const h of [stranger.public]) { const p = open("en", book, `#g=0badcafe&p=N1&a=1,2,3&h=${h}&n=Me`); await settle(); trapped.push(p.targets.children.length); }
+  const other = open("en", { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) }, `#g=0badcafe&p=D1&a=1,2,3&h=${host.public}&n=Me`);
+  await read(other, await says("R", { s: 1, role: "citizen", ...R, k: stranger.public.slice(0, 32) })); trapped.push(other.targets.children.length);
   stories.push(JSON.parse(store["shielded-mafia-role"]).role);
   const card = { g: "0badcafe", s: 1, role: "mafia", memo: "{}", answers: {} }; // a player who had a game before
   const till = open("en", { "sm-lang": '"en"', "shielded-mafia-role": JSON.stringify(card), "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, game: "0badcafe", ...key }) },
     `#pay=utest1${"q".repeat(60)}&amount=0.005`); await settle();
-  console.log(JSON.stringify({ seen, answers, stories, links, bill: [till.pay.hidden, till.payOpen.href], till: [till.vote.hidden, till.copyJoin.hidden, till.spent.textContent] }));
+  console.log(JSON.stringify({ seen, answers, stories, links, pinned, trapped, bill: [till.pay.hidden, till.payOpen.href], till: [till.vote.hidden, till.copyJoin.hidden, till.spent.textContent] }));
 })();

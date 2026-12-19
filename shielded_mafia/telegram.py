@@ -29,6 +29,7 @@ from .texts import event, phase_name, say
 
 AI_PRICE = 0.005  # TAZ per game
 IDLE = 2 * 3600  # an open table that nobody starts gives way to another group after this many seconds
+EMPTY = 15 * 60  # the same for a table where nobody has sat down
 
 
 class Api:
@@ -142,7 +143,7 @@ class Table:
                     self.forget(here, message["message_id"])
                     self.send(here, "private_only")
             elif command == "link":
-                ours = here == self.chat or any(p["id"] == user.get("id") for p in self.players)
+                ours = here == self.chat or private and any(p["id"] == user.get("id") for p in self.players)
                 self.send(here, "vote", link=self.link) if self.link and ours else self.send(here, "no_link")
             elif command in ("new", "begin", "cancel", "ai"):
                 if private:
@@ -161,7 +162,7 @@ class Table:
         return user != self.owner and all(p["id"] != user for p in self.players)
 
     def new(self, chat, user=None):
-        if self.running or self.chat not in (None, chat) and time.time() - self.opened < IDLE:
+        if self.running or self.chat not in (None, chat) and time.time() - self.opened < (IDLE if self.players else EMPTY):
             return self.send(chat, "busy")
         if self.chat == chat:
             return self.send(chat, "already")

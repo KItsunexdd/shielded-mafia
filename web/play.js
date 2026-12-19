@@ -43,8 +43,8 @@
     const q = new URLSearchParams(hash.replace(/^#/, ""));
     const alive = (q.get("a") || "").split(",").filter(Boolean).map(Number);
     return /^[0-9a-f]{8}$/.test(q.get("g") || "") && /^[ND][1-9]$/.test(q.get("p") || "")
-      && alive.length && alive.every(n => Number.isInteger(n) && n > 0 && n < 100)
-      ? { game: q.get("g"), phase: q.get("p"), alive, host: /^[0-9a-f]{64}$/.test(q.get("h") || "") ? q.get("h") : null,
+      && alive.length && alive.every(n => Number.isInteger(n) && n > 0 && n < 100) && /^[0-9a-f]{64}$/.test(q.get("h") || "")
+      ? { game: q.get("g"), phase: q.get("p"), alive, host: q.get("h"),
           names: hash.match(/[#&]n=([^&]*)/)?.[1].split(",").map(name) || [] } : null;
   }
 

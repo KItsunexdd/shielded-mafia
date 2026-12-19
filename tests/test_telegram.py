@@ -222,6 +222,8 @@ class TelegramTable(unittest.TestCase):
         self.assertIn("No vote", self.write("/link"))
         self.table.link = "https://page/play.html#g=0badcafe"
         self.assertIn("No vote", self.write("/link", chat=-200), "the link names the players: not for other groups")
+        self.table.players = [{"id": 1, "name": "Bob", "a": "x", "k": "y"}]
+        self.assertIn("No vote", self.write("/link", chat=-200), "not even when a player asks there")
         self.table.chat = GROUP
         self.assertIn("0badcafe", self.write("/link"))
 
@@ -370,6 +372,9 @@ class AiTable(TelegramTable):
     def test_a_forgotten_table_gives_way(self):
         self.write("/new")
         self.assertIn("Another game", self.write("/new", chat=-200))
+        self.table.opened -= telegram.EMPTY
+        self.table.players = [{"id": 1, "name": "Bob", "a": "x", "k": "y"}]
+        self.assertIn("Another game", self.write("/new", chat=-200), "somebody sits there")
         self.table.opened -= telegram.IDLE
         self.assertIn("The table is open", self.write("/new", chat=-200))
 
