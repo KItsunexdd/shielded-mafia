@@ -38,6 +38,8 @@ def play(host, bots, say=show, heard=None):
                 say("speech", seat=bot.seat, text=speech)
                 for other in minds:
                     other.speeches.append({"seat": bot.seat, "said": speech})
+        if minds and phase[0] == "N":  # an AI citizen has nothing to think about, and a quick answer would show it
+            host.chain.wait(host.begin + host.window // 4)
         accused = None
         if phase[0] == "D":
             for bot in living:

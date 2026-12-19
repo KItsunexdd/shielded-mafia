@@ -121,6 +121,7 @@ def _verify(data, checks, timeline):
         """The personal memos of one round, and whether each seat got exactly its own."""
         found = [(r, d) for r, d in sent if d and d["t"] == kind and d["g"] == game and d.get("p") == phase]
         return found, (sorted(d["s"] for _, d in found) == list(PLACES)
+                       and len({r["txid"] for r, _ in found}) == 1  # one transaction, so timing tells nothing
                        and all(r["address"] == roster[d["s"] - 1]["a"] for r, d in found))
 
     dealt, delivered = mail("R")

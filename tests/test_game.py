@@ -133,6 +133,7 @@ def cheats(data):
     # Two lies that a later review found: a signed "answer" for a night that never was.
     yield "false answer dressed as another phase", extra("I", answered, p="D1", f=lambda m: [m["f"][0], liar(m)])
     yield "false answer for a night nobody played", extra("I", answered, p="N9", f=lambda m: [m["f"][0], liar(m)])
+    yield "answers in two transactions", one("I", answered, record={"txid": "e" * 64})
     yield "hidden survivor", both("P", a=lambda m: m["a"][1:])
     yield "phase opened before the last one closed", move("P", seed_block)
     yield "wrong winner", both("E", w=lambda m: "town" if m["w"] == "mafia" else "mafia")
@@ -531,6 +532,10 @@ class BrowserAudit(unittest.TestCase):
         first, role, second, answer, future, kept = page["stories"]
         self.assertEqual([first, second, kept], ["", "", "citizen"])
         self.assertTrue("two different memos" in role and "two different memos" in answer and "not been played" in future)
+        before, after, answer, again = page["links"]  # a stranger's link must not turn the page against the host
+        self.assertIn("not signed by the host", before)
+        self.assertEqual([after, answer], ["", ""])
+        self.assertIn("another host key", again)
         self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
         self.assertIn("create a new one", page["till"][2])
         for case, (hint, buttons, link, role) in seen.items():

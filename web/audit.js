@@ -7,7 +7,7 @@ en: { other: "Русский", navPlay: "Play", title: "Catch the host lying.",
   unfinished: "This game stopped before the end, so the last checks can't pass.", uploaded: "A browser can't see the chain. Anyone can write a file, so also run the audit command and compare the promise with the one in your wallet.",
   promise: "The host's promise: {c}", mine: "Your key is in this game, at seat {s}. Counted for you: {votes}.", mineNone: "no votes", silent: "no valid ballot: {list}", rejected: "not counted, seat {s}: {why}",
   about: { real: "Six scripted players.", live: "Two seats voted through the player page from wallets of their own. A script pressed the buttons.", ai: "Five seats were AI players, bought with a shielded testnet payment." },
-  lie: "The host told you something else. It signed a memo that the game wallet never sent: {memo}", held: "The memos this browser read during the game are the ones the game wallet sent.", memoTitle: "Did the host tell you the same?", memoText: "The viewing key shows only the game's own wallet. A host could send you a second, different memo from another one. Paste a memo you received: its signature gives such a lie away.", memoCheck: "Check my memo",
+  lie: "The host told you something else. It signed a memo that the game wallet never sent: {memo}", alien: "While you played, this browser accepted a memo that the host's key from the promise never signed. Somebody gave you a link with another key. Compare it with the links the bot posted.", held: "The memos this browser read during the game are the ones the game wallet sent.", memoTitle: "Did the host tell you the same?", memoText: "The viewing key shows only the game's own wallet. A host could send you a second, different memo from another one. Paste a memo you received: its signature gives such a lie away.", memoCheck: "Check my memo",
   same: "The game wallet sent exactly this memo.", lieFound: "This memo is signed by the host, but the game wallet never sent it. The host lied to you, and this memo is the proof.", foreign: "The host of this game did not sign this memo, so it proves nothing.",
   testnet: "This game was played on Zcash testnet. A browser can't confirm that, the command below can.", sim: "Simulated network: these are not Zcash transactions.", forged: "You are looking at a forged copy: one dealt role was changed.",
   broken: "This file can't be read.", brokenText: "It isn't a complete Shielded Mafia game file.",
@@ -22,7 +22,7 @@ ru: { other: "English", navPlay: "Играть", title: "Поймай ведущ
   unfinished: "Эта игра остановилась раньше конца, поэтому последние проверки пройти не могут.", uploaded: "Браузер не видит блокчейн. Файл может написать кто угодно, поэтому запусти и команду audit, а обещание сравни с тем, что пришло в кошелёк.",
   promise: "Обещание ведущего: {c}", mine: "Твой ключ в этой игре, место {s}. Засчитано от тебя: {votes}.", mineNone: "голосов нет", silent: "без верного голоса: {list}", rejected: "не засчитан, место {s}: {why}",
   about: { real: "Играли шесть скриптов.", live: "Два места голосовали через страницу игрока из своих кошельков. Кнопки нажимал скрипт.", ai: "Пять мест заняли ИИ, купленные за защищённый платёж в тестнете." },
-  lie: "Тебе ведущий сказал другое. Он подписал письмо, которого кошелёк игры не отправлял: {memo}", held: "Письма, которые этот браузер прочитал во время игры, отправил именно кошелёк игры.", memoTitle: "Тебе ведущий сказал то же самое?", memoText: "Ключ просмотра показывает только кошелёк игры. Ведущий мог прислать тебе второе, другое письмо с чужого кошелька. Вставь письмо, которое пришло тебе: подпись выдаст такую ложь.", memoCheck: "Проверить моё письмо",
+  lie: "Тебе ведущий сказал другое. Он подписал письмо, которого кошелёк игры не отправлял: {memo}", alien: "Во время игры этот браузер принял письмо, которое не подписано ключом ведущего из обещания. Кто-то дал тебе ссылку с другим ключом. Сравни её со ссылками бота.", held: "Письма, которые этот браузер прочитал во время игры, отправил именно кошелёк игры.", memoTitle: "Тебе ведущий сказал то же самое?", memoText: "Ключ просмотра показывает только кошелёк игры. Ведущий мог прислать тебе второе, другое письмо с чужого кошелька. Вставь письмо, которое пришло тебе: подпись выдаст такую ложь.", memoCheck: "Проверить моё письмо",
   same: "Кошелёк игры отправил именно это письмо.", lieFound: "Это письмо подписал ведущий, но кошелёк игры его не отправлял. Ведущий тебе соврал, и это письмо доказательство.", foreign: "Ведущий этой игры не подписывал это письмо, оно ничего не доказывает.",
   testnet: "Эта партия сыграна в тестнете Zcash. Браузер не может это подтвердить, а команда ниже может.", sim: "Сеть имитируется: это не транзакции Zcash.", forged: "Это подделанная копия: в ней изменена одна роль.",
   broken: "Файл не читается.", brokenText: "Это не полный файл игры Shielded Mafia.",
@@ -70,7 +70,7 @@ async function myMemos(data) {
   let card; try { card = JSON.parse(localStorage.getItem("shielded-mafia-role")); } catch { /* private mode */ }
   if (!card || card.g !== data.reveal.game) return {};
   const memos = [card.memo, ...Object.values(card.memos || {})], found = await Promise.all(memos.map(m => ShieldedMafia.held(data, m)));
-  return { lie: memos[found.indexOf("lie")], ok: found.every(x => x === "same") };
+  return { lie: memos[found.indexOf("lie")], alien: found.includes("foreign"), ok: found.every(x => x === "same") };
 }
 
 async function show() {
@@ -87,6 +87,7 @@ async function show() {
   const note = forged ? t("forged") : !real ? t("sim") : t(own ? "testnet" : "uploaded");
   const promise = r.commit && t("promise", { c: r.commit }), seat = mySeat(current, r), told = await myMemos(current);
   if (told.lie) verdict("bad", t("bad"), t("lie", { memo: told.lie }), promise, seat, note);
+  else if (told.alien) verdict("bad", t("bad"), t("alien"), promise, seat, note);
   else if (failed.length) verdict("bad", t("bad"), t("failed", { k: failed.length, n: r.checks.length, name: failed.slice(0, 3).map(c => checkName(c.name, lang)).join("; ") }), current.unfinished && t("unfinished"), promise, seat, note);
   else verdict("ok", t(own ? "fair" : "consistent"), t("passed", { n: r.checks.length, winner: t(r.result + "W") }), own && T[lang].about[own], promise, seat, told.ok && t("held"), note);
   $("cheat").hidden = forged;

@@ -131,7 +131,7 @@ The price is time: a phase waits for blocks. On a private server the game would 
 
 ### What the audit proves
 
-We attacked our own audit as a dishonest host, three times. Twelve cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](tests/test_game.py)).
+We attacked our own audit as a dishonest host, three times. Thirteen cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](tests/test_game.py)).
 
 | A dishonest host tries to | What stops it |
 |---|---|
@@ -139,10 +139,10 @@ We attacked our own audit as a dishonest host, three times. Twelve cheats got th
 | Promise different things to different players | Every player must have received the same memo |
 | Tell a player a false role, or correct the lie later | Exactly one role memo per seat, sent before the first night, equal to the deal |
 | Lie to the detective, then send the true answer at the end | Exactly one answer per seat and night, sent between that night and the next phase |
-| Send the true memo from the game wallet and a false one from another wallet | The viewing key can't show the other wallet, but the player holds the false memo with the host's signature on it. The player's page warns about two different memos, and the audit page (or `verify --memo`) checks a memo you hold against the opened wallet |
+| Send the true memo from the game wallet and a false one from another wallet | The viewing key can't show the other wallet, but the player holds the false memo with the host's signature on it. The player's page warns about two different memos and about a link with another host key, and the audit page (or `verify --memo`) checks a memo you hold against the opened wallet |
 | Write something that is not text, or name a first block after an earlier promise | Memos that aren't text are read too and fail the check, and the audit refuses a late first block |
 | Send the detective a signed "answer" for a night nobody played | The audit refuses answers for unplayed phases, and the player's page shows only memos the host signed |
-| Send somebody's answer to a friend, or a copy of it | Answers may only go to their own seat. All six seats get one each night, so size and timing tell nothing |
+| Send somebody's answer to a friend, or a copy of it | Answers may only go to their own seat. All six seats get one each night, in one transaction, so size and timing tell nothing |
 | Give a player a ballot address outside the game wallet, so votes vanish | A wallet made from the published key must recognise each address as its own |
 | Swap a player's key for its own and vote in their place | The role memo carries the key, the player's page compares it, and so does the audit |
 | Replay a vote the player has changed | Ballots are numbered and the highest number counts |
@@ -150,7 +150,7 @@ We attacked our own audit as a dishonest host, three times. Twelve cheats got th
 | Announce a result the ballots don't give, or a wrong winner | The audit counts the signed ballots again |
 | Prepare several games in one wallet and keep the best | The game wallet may hold only one commitment |
 | Stay silent about a ballot it ignored | Reports list silent seats and every ballot that didn't count, with the reason |
-| Stop the game before the reveal | The audit says the game is unfinished. Our own host also opens its books after a crash |
+| Stop the game before the reveal | The audit says the game is unfinished. Our Telegram host also opens its books after a crash |
 
 It also works the other way: players and strangers can't make an honest host look guilty. Every memo has exactly one legal spelling, so the two audits can't read it differently.
 
@@ -213,7 +213,7 @@ Add the bot to a group as an admin and send `/new`. Players open the page, creat
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 82 tests pass in about half a minute (without Node.js the eight that compare the two audits are skipped). They play dozens of honest games, then cheat in more than thirty ways (the table in section 3). Both audits, in Python and in JavaScript, must catch every one and agree on every check. Odd memos, replayed ballots and broken files must not make an honest host look guilty. Ed25519 is checked against the RFC 8032 vectors. Tests need no network; Node.js 22+ is optional and enables the JavaScript ones.
+**Expected results:** 85 tests pass in about half a minute (without Node.js the eight that compare the two audits are skipped). They play dozens of honest games, then cheat in more than thirty ways (the table in section 3). Both audits, in Python and in JavaScript, must catch every one and agree on every check. Odd memos, replayed ballots and broken files must not make an honest host look guilty. Ed25519 is checked against the RFC 8032 vectors. Tests need no network; Node.js 22+ is optional and enables the JavaScript ones.
 
 **Three bugs only a real run could show.** Our first testnet game passed every test and the host's own audit. A separate watch-only wallet then failed it: a viewing key does not show the sending side of a payment that a wallet makes to itself, and the host had written its promises to its own address. Now every promise goes to all six players, and the audit checks that each got the same one. The second bug appeared in protocol 2: a fresh watch-only wallet refuses to derive an address again once it has found a payment there, so the audit stopped with an error on an honest game. It now asks the wallet whether the address is its own. The third waited at the live table: in a rehearsal with real wallets the player page showed no buttons at night, because the tests covered its library and not the page. A test now opens the whole page for every role, phase and language.
 
@@ -282,7 +282,7 @@ Three complete games are on chain. Open any of them in the browser audit, or loo
 - **AI seats weaken secrecy.** Their provider sees their roles and could narrow down the rest.
 - **Timing.** A phase lasts a fixed number of blocks, about 25 seconds each on testnet. A ballot that is mined late doesn't count. The host waits two more blocks before it trusts a block, counts a vote or opens a phase after sending roles and answers, so a reorganisation of one or two blocks does no harm. On mainnet, with 75-second blocks, the same 20-block phase would take 25 minutes, so a real table there suits a game played over an evening or a few days. This is what breaks first on a slow network.
 - **The browser can't check the chain itself.** It audits the file, and says so. The `audit` command rebuilds the file from blocks.
-- **The Ed25519 signer in Python is not constant time.** It signs only for scripted players.
+- **The Ed25519 signer in Python is not constant time.** It runs only on the computer of the host, for its memos and for scripted players. People sign in their own browser.
 - Not audited by professionals. Testnet only.
 
 ## Origin, reuse and license

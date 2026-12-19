@@ -186,11 +186,20 @@ class Table:
                 self.paid = True
                 self.send(self.chat, "ai_paid")
 
+    def outsider(self, user):
+        """Seats are for people in the group. If Telegram won't say (the bot is no admin), let them in."""
+        try:
+            return (self.api("getChatMember", chat_id=self.chat, user_id=user) or {}).get("status") in ("left", "kicked")
+        except ChainError:
+            return False
+
     def join(self, chat, user, words):
         if self.chat is None or self.running:
             return self.send(chat, "no_table")
         if len(words) != 2:
             return self.send(chat, "join_usage", page=f"{self.page}/play.html")
+        if self.outsider(user["id"]):
+            return self.send(chat, "outsider")
         others = [p for p in self.players if p["id"] != user["id"]]  # joining again replaces the key
         if len(others) >= rules.SEATS:
             return self.send(chat, "full")

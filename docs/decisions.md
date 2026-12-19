@@ -17,6 +17,8 @@
 | Attack our own audit, then rewrite the protocol | A review as a dishonest host found seven cheats that both audits passed: a lie corrected later, a misdelivered answer, a trap ballot address, a swapped key, a replayed vote, a voting window chosen late, hidden extra games. Protocol 2 closes them and each is a test |
 | A night answer must belong to a played night | A second review found that a host could sign an "answer" for a phase that never was: both audits passed and the detective was fooled. Now the memo grammar, both audits and the player's page refuse it |
 | A memo the player holds can be checked against the opened wallet | A third review found the gap: a viewing key shows one wallet, and a host has others. It could tell the truth from the game wallet and lie to the same player from another. The lie carries the host's signature, so now the page and the audit use it as proof |
+| A voting link is not trusted by itself | Anybody can post a link in a group. One with a stranger's key made the page call the honest host a forger. Now the key counts only if it signed the role |
+| AI seats answer at the same block every night | An AI citizen has nothing to think about, so a quick answer told the group that nobody at the AI seats was special |
 | Only the table's own people can start or close it | Anybody in the group could close a table whose AI players were already paid for |
 | AI players speak after the people | They used to talk the moment a day opened, so nobody could convince them of anything |
 | Memos that are not text count too | Our wallet adapter skipped them, so a host could have written something that the audit never saw. Now any such memo fails the check |

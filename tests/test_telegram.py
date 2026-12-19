@@ -22,6 +22,8 @@ class FakeApi:
             self.sent.append((fields["chat_id"], fields["text"]))
         elif method == "deleteMessage":
             self.deleted.append(fields["message_id"])
+        elif method == "getChatMember":
+            return {"status": "left" if fields["user_id"] == 999 else "member"}
 
     def file(self, chat, path, caption):
         self.files.append(json.loads(path.read_text()))
@@ -184,6 +186,12 @@ class TelegramTable(unittest.TestCase):
         self.table.paid = False
         self.assertIn("closed", self.write("/cancel", user=bob))
 
+    def test_only_people_from_the_group_get_a_seat(self):
+        self.write("/new")
+        mallory = {"id": 999, "first_name": "Mallory", "language_code": "en"}
+        self.assertIn("a group you are not in", self.write(f"/join {self.address} {self.key}", chat=999, user=mallory))
+        self.assertEqual(self.table.players, [])
+
     def test_a_key_plays_one_game_only(self):
         self.write("/new")
         self.write(f"/join {self.address} {self.key}", chat=1)
@@ -316,6 +324,20 @@ class AiTable(TelegramTable):
             self.assertIn("Day 1 talk of 1", prompts)
         self.assertNotIn("talk of 77", prompts)
         self.assertEqual((self.table.talk, self.table.speakers), ([], {}))
+
+    def test_ai_seats_answer_at_the_same_moment_every_night(self):
+        self.table.window, sent, real = 12, [], self.table.text
+
+        def clock(chat, text):
+            real(chat, text)
+            if text.startswith("Night") and " open " in text:
+                sent.append([int(text.split("blocks ")[1].split("-")[0])])
+            elif "living bots sent" in text and len(sent[-1]) == 1:
+                sent[-1].append(self.net.tip)
+        self.table.text = clock
+        self.buy()
+        self.play()
+        self.assertEqual({later - opened for opened, later in sent}, {12 // 4})  # whatever cards the AI holds
 
     def test_a_cancelled_table_forgets_its_sale(self):
         self.write("/new")

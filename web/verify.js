@@ -186,7 +186,8 @@
     const starts = [...opened.map(([r]) => r.height), ...(final ? [endHeight] : [])];
     const mail = (kind, phase) => { // the personal memos of one round, and whether each seat got exactly its own
       const list = mine(kind).filter(([, d]) => d.p === phase);
-      return [list, same(list.map(([, d]) => d.s).sort(), places) && list.every(([r, d]) => r.address === roster[d.s - 1].a)];
+      return [list, same(list.map(([, d]) => d.s).sort(), places) && new Set(list.map(([r]) => r.txid)).size === 1
+        && list.every(([r, d]) => r.address === roster[d.s - 1].a)];
     };
     const [dealt, delivered] = mail("R");
     check("Every player got exactly one role memo, and only their own", delivered, "missing, extra or misdelivered memo");

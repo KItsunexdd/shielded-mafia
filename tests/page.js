@@ -44,9 +44,16 @@ process.on("unhandledRejection", e => { console.error(e); process.exit(1); });
   const seat = open("en", store, `#g=0badcafe&p=D1&a=1,2,3&h=${host.public}&n=Me,Ada,Bob`), stories = [], R = { k: key.public.slice(0, 32), b: "utest1ballot" };
   for (const [kind, fields] of [["R", { s: 1, role: "citizen", ...R }], ["R", { s: 1, role: "mafia", ...R }], ["I", { p: "N1", s: 1, f: [2, false] }], ["I", { p: "N1", s: 1, f: [2, true] }], ["I", { p: "N2", s: 1, f: null }]]) {
     seat.memo.value = await says(kind, fields); seat.read.onclick(); await settle(); stories.push(seat.memoError.textContent); }
+  // A stranger posts a link with a key of their own before the bot does.
+  const trap = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) }, links = [];
+  const visit = who => open("en", trap, `#g=0badcafe&p=D1&a=1,2,3&h=${who.public}&n=Me,Ada,Bob`);
+  const read = async (page, memo) => { page.memo.value = memo; page.read.onclick(); await settle(); return page.memoError.textContent; };
+  let page = visit(stranger); await read(page, await says("R", { s: 1, role: "detective", ...R })); links.push(page.doubt.textContent);
+  page = visit(host); await settle(); links.push(page.doubt.textContent, await read(page, await says("I", { p: "N1", s: 1, f: [2, true] })));
+  page = visit(stranger); await settle(); links.push(page.doubt.textContent);
   stories.push(JSON.parse(store["shielded-mafia-role"]).role);
   const card = { g: "0badcafe", s: 1, role: "mafia", memo: "{}", answers: {} }; // a player who had a game before
   const till = open("en", { "sm-lang": '"en"', "shielded-mafia-role": JSON.stringify(card), "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, game: "0badcafe", ...key }) },
     `#pay=utest1${"q".repeat(60)}&amount=0.005`); await settle();
-  console.log(JSON.stringify({ seen, answers, stories, bill: [till.pay.hidden, till.payOpen.href], till: [till.vote.hidden, till.copyJoin.hidden, till.spent.textContent] }));
+  console.log(JSON.stringify({ seen, answers, stories, links, bill: [till.pay.hidden, till.payOpen.href], till: [till.vote.hidden, till.copyJoin.hidden, till.spent.textContent] }));
 })();
