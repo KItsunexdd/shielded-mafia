@@ -1,5 +1,5 @@
 """Replays a finished game from chain records and checks every claim the host made."""
-from . import protocol, rules
+from . import ed25519, protocol, rules
 
 PLACES = range(1, rules.SEATS + 1)
 
@@ -73,9 +73,13 @@ def _verify(data, checks, timeline):
     record, commit, complete = commits[0]
     key = commit["h"]
     check("Every player got the same commitment", complete, "somebody got a different promise or none")
+    # An answer for a night nobody played is a lie that no other check would see.
+    nights = {d["p"] for _, d in sent if d and d["t"] == "P" and d["g"] == game}
     check("The game wallet wrote nothing but this game",
-          all(d and d["t"] != "A" and d["g"] == game and protocol.signed(r["memo"], key) for r, d in sent),
-          "there are unsigned memos, or memos of another game")
+          ed25519.valid_key(bytes.fromhex(key)) and all(
+              d and d["t"] != "A" and d["g"] == game and (d["t"] != "I" or d["p"] in nights)
+              and protocol.signed(r["memo"], key) for r, d in sent),
+          "there are unsigned memos, or memos of another game or of a night nobody played")
     try:
         rules.check_roster(roster)
         proper = True

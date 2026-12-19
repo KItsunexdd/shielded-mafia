@@ -11,7 +11,9 @@ from . import ed25519, protocol
 class Bot:
     def __init__(self, chain, seat, seed=0):
         self.chain, self.seat = chain, seat
-        self.address = chain.address(seat)
+        # A new address in every game: a fixed one would link all our games once they are opened.
+        self.index = 10_000 + int.from_bytes(sha256(f"{seed}/{seat}/address".encode()).digest()[:4]) % 10**9
+        self.address = chain.address(self.index)
         self.rng = random.Random(f"{seed}/{seat}")
         self.secret = sha256(f"scripted player, not a real key/{seed}/{seat}".encode()).digest()
         self.entry = {"a": self.address, "k": ed25519.public_key(self.secret).hex()}
@@ -20,7 +22,7 @@ class Bot:
     def read(self, game, height):
         self.chain.wait(height)  # our wallet may lag behind the host's by a moment
         for r in self.chain.history():
-            if r["dir"] != "in" or r["index"] != self.seat:
+            if r["dir"] != "in" or r["index"] != self.index:
                 continue
             data = protocol.parse(r["memo"])
             if not data or data["g"] != game:

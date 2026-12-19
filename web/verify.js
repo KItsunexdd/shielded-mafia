@@ -20,7 +20,7 @@
     C: `"c":"${HEX}{64}","r":"${HEX}{64}","h":"${HEX}{64}","b":${NUMBER},"w":${NUMBER}`,
     R: `"s":[1-6],"role":"(?:mafia|detective|citizen)","k":"${HEX}{32}","b":"[a-z0-9]{1,200}"`,
     P: `"p":${PHASE},"a":${SEATS},"r":${LAST}`,
-    I: `"p":${PHASE},"s":[1-6],"f":(?:null|\\[[1-6],(?:true|false)\\])`,
+    I: `"p":"N[1-9]","s":[1-6],"f":(?:null|\\[[1-6],(?:true|false)\\])`,
     E: `"w":"(?:town|mafia|draw)","a":${SEATS},"r":${LAST}`,
     A: `"p":${PHASE},"v":[0-6],"n":${NUMBER}`,
   };
@@ -157,8 +157,11 @@
     const [record, commit, told] = commits[0], key = commit.h;
     found.commit = commit.c;
     check("Every player got the same commitment", told, "somebody got a different promise or none");
-    const own = await Promise.all(sent.map(async ([r, d]) => d && d.t !== "A" && d.g === game && await signed(r.memo, key)));
-    check("The game wallet wrote nothing but this game", own.every(Boolean), "there are unsigned memos, or memos of another game");
+    const nights = new Set(mine("P").map(([, d]) => d.p)); // an answer for a night nobody played is a lie no other check would see
+    const own = await Promise.all(sent.map(async ([r, d]) => d && d.t !== "A" && d.g === game &&
+      (d.t !== "I" || nights.has(d.p)) && await signed(r.memo, key)));
+    check("The game wallet wrote nothing but this game", validKey(key) && own.every(Boolean),
+      "there are unsigned memos, or memos of another game or of a night nobody played");
     if (!check("Six different players with valid keys", validRoster(roster), "the roster is broken")) return;
     const hash = await rosterHash(roster);
     check("The secret and the roster match the commitment", commit.r === hash && game === gameId(commit.c) &&

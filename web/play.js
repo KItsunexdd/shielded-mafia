@@ -48,6 +48,12 @@
           names: hash.match(/[#&]n=([^&]*)/)?.[1].split(",").map(name) || [] } : null;
   }
 
-  root.Play = { newKey, seal, ballot, link, read, doubt, table };
+  // The bot's payment link: #pay=<address>&amount=<TAZ>. Returns a request a wallet can open.
+  function bill(hash) {
+    const m = hash.match(/^#pay=(utest1[a-z0-9]{50,400})&amount=(0\.[0-9]{1,8})$/);
+    return m && `zcash:${m[1]}?amount=${m[2]}`;
+  }
+
+  root.Play = { newKey, seal, ballot, link, read, doubt, table, bill };
   if (typeof module !== "undefined") module.exports = root.Play;
 })(globalThis);

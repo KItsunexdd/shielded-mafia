@@ -47,7 +47,8 @@ def memos(data, kind):
 def resign(record, message, **changes):
     signer = SIGNERS[message["g"]]
     message = {k: v for k, v in {**message, **changes}.items() if k not in ("zm", "x")}
-    record["memo"] = protocol.seal(signer, message.pop("t"), message.pop("g"), **message)
+    body = json.dumps({"zm": 2, **message}, separators=(",", ":"))[:-1]  # not seal(): a cheater skips its checks
+    record["memo"] = f'{body},"x":"{ed25519.sign(signer, body.encode()).hex()}"}}'
 
 
 def cheats(data):
@@ -126,6 +127,9 @@ def cheats(data):
     yield "answer withheld until the end", one("I", answered, record={"height": end, "txid": "e" * 64}) \
         if len(starts) > 1 else one("I", answered, f=None)
     yield "answer denied", one("I", answered, f=None)
+    # Two lies that a later review found: a signed "answer" for a night that never was.
+    yield "false answer dressed as another phase", extra("I", answered, p="D1", f=lambda m: [m["f"][0], liar(m)])
+    yield "false answer for a night nobody played", extra("I", answered, p="N9", f=lambda m: [m["f"][0], liar(m)])
     yield "hidden survivor", both("P", a=lambda m: m["a"][1:])
     yield "phase opened before the last one closed", move("P", seed_block)
     yield "wrong winner", both("E", w=lambda m: "town" if m["w"] == "mafia" else "mafia")
@@ -397,6 +401,17 @@ class Audit(unittest.TestCase):
         self.assertEqual([r["memo"] for r in alice.history()], ["for alice"])
         self.assertEqual(bob.history(), [])
 
+    def test_a_host_with_an_unsafe_key_is_refused(self):
+        """Libraries disagree about signatures of such keys, so the two audits could too."""
+        data = finished_game(1)
+        for record, message in memos(data, "C"):
+            record["memo"] = record["memo"].replace(message["h"], SMALL_ORDER[0])
+        self.assertIn("The game wallet wrote nothing but this game", failures(data))
+
+    def test_bots_use_new_addresses_in_every_game(self):
+        wallet = SimNet().wallet("players")
+        self.assertEqual(len({Bot(wallet, seat, seed).address for seat in range(1, 7) for seed in ("one", "two")}), 12)
+
     def test_every_living_player_transacts_every_phase(self):
         for step in verify.verify(finished_game(3))[1]:
             self.assertEqual((step["silent"], step["rejected"]), ([], []))
@@ -468,8 +483,14 @@ class BrowserAudit(unittest.TestCase):
         """Runs the whole page, not only its library: a night without buttons once got past every other test."""
         out = subprocess.run(["node", str(ROOT / "tests/page.js")], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
-        seen = json.loads(out.stdout)
+        page = json.loads(out.stdout)
+        seen = page["seen"]
         self.assertEqual(len(seen), 12)
+        self.assertEqual(page["answers"]["host"], [["Night 1: seat 2 is the mafia."], ""])
+        shown, warning = page["answers"]["stranger"]
+        self.assertEqual(shown, [])
+        self.assertIn("did not sign", warning)
+        self.assertEqual(page["bill"], [False, "zcash:utest1" + "q" * 60 + "?amount=0.005"])
         for case, (hint, buttons, link, role) in seen.items():
             lang, card, phase = case.split("/")
             self.assertTrue(hint and role, case)

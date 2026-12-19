@@ -25,7 +25,7 @@ _FIELDS = {  # web/verify.js holds the same table
     "C": f'"c":"{_HEX}{{64}}","r":"{_HEX}{{64}}","h":"{_HEX}{{64}}","b":{_NUMBER},"w":{_NUMBER}',
     "R": f'"s":[1-6],"role":"(?:mafia|detective|citizen)","k":"{_HEX}{{32}}","b":"[a-z0-9]{{1,200}}"',
     "P": f'"p":{_PHASE},"a":{_SEATS},"r":{_LAST}',
-    "I": f'"p":{_PHASE},"s":[1-6],"f":(?:null|\\[[1-6],(?:true|false)\\])',
+    "I": f'"p":"N[1-9]","s":[1-6],"f":(?:null|\\[[1-6],(?:true|false)\\])',
     "E": f'"w":"(?:town|mafia|draw)","a":{_SEATS},"r":{_LAST}',
     "A": f'"p":{_PHASE},"v":[0-6],"n":{_NUMBER}',
 }
