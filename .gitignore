@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+game*.json
+.env
+*.log
+wallets/
+games/

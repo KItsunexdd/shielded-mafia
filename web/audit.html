@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-time="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta property="og:title" content="Shielded Mafia: the host is a suspect too">
+<meta property="og:description" content="Replay a real game from Zcash testnet and check every word of the host.">
+<meta property="og:image" content="https://kitsunexdd.github.io/shielded-mafia/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Shielded Mafia: audit a game</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div class="wrap">
+<header><a class="mark" href="index.html">Shielded Mafia</a><a href="index.html" data-t="navPlay"></a><button id="lang"></button></header>
+<main class="audit">
+  <h1 data-t="title"></h1>
+  <p class="lead" data-t="lead"></p>
+  <div class="row">
+    <button class="main" id="real" data-t="real"></button>
+    <button id="live" data-t="live"></button>
+    <button id="ai" data-t="ai"></button>
+    <label class="button file"><span data-t="open"></span><input id="file" type="file" accept="application/json,.json"></label>
+    <button id="cheat" data-t="cheat" hidden></button>
+  </div>
+  <div id="verdict" class="ask" role="status"></div>
+  <div id="result" hidden>
+    <h2 data-t="roles"></h2><p data-t="replay"></p>
+    <div class="row replay"><button id="prev" data-t="prev"></button><button class="main" id="nextStep" data-t="nextStep"></button><b id="where" aria-live="polite"></b></div>
+    <div class="facts" id="seats"></div>
+    <h2 data-t="steps"></h2><div class="scroll"><table><thead><tr><th data-t="phase"></th><th data-t="blocks"></th><th data-t="ballots"></th><th data-t="left"></th></tr></thead><tbody id="steps"></tbody></table></div>
+    <h2 data-t="checks"></h2><ul id="checks" class="checks"></ul>
+    <div id="proof"><h2 data-t="txs"></h2><p data-t="txText"></p><div class="scroll"><table><tbody id="txs"></tbody></table></div>
+      <p data-t="self"></p><code class="cmd" id="cmd"></code></div>
+  </div>
+</main>
+</div>
+<script src="verify.js"></script>
+<script src="checks.js"></script>
+<script src="faces.js"></script>
+<script src="real.js"></script>
+<script src="audit.js"></script>
+</body>
+</html>

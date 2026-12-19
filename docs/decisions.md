@@ -1,0 +1,27 @@
+# Decision log
+
+| Decision | Why |
+|---|---|
+| Keep a host and make it accountable | Hostless play needs mental poker; a checkable host is achievable and easy to explain |
+| Roles from secret + future block hash | Neither side can steer the deal alone |
+| One wallet per game | Publishing a viewing key opens the whole wallet, including any later game |
+| Ed25519 signatures on ballots | An earlier version used tokens made by the host, so the host could have forged votes |
+| One mafia seat out of six | With two, the first scripted games ended in a mafia win about 87% of the time |
+| Everybody sends a transaction each phase | Silence would reveal citizens |
+| Promises go to all players, not to the host's own address | The first testnet game showed that a viewing key hides the sending side of payments to oneself, so an auditor could not tell who wrote the promise |
+| The browser host cheats in about half of the games | Judges and players can see why the audit matters, instead of reading about it |
+| Browser game uses a simulated network, and says so | Blocks take 25 seconds; a first try must fit in two minutes. The real game is one click away |
+| Two audit implementations | A slip in one rarely repeats in the other, and tests compare them. Shared blind spots are possible, see below |
+| Scripted players by default | Judges can play alone without accounts or API keys |
+| zecd instead of zcash-devtool | It reports which diversified address received a note, which ballots depend on |
+| Attack our own audit, then rewrite the protocol | A review as a dishonest host found seven cheats that both audits passed: a lie corrected later, a misdelivered answer, a trap ballot address, a swapped key, a replayed vote, a voting window chosen late, hidden extra games. Protocol 2 closes them and each is a test |
+| The game id is part of the commitment | A host can't keep several promises for one game |
+| Every memo is signed and has one legal spelling | Python and JavaScript read `2.0`, `NaN` or a repeated key differently, so a player could have framed an honest host |
+| A phase ends a fixed number of blocks after its announcement is mined | Earlier the host named the window, and could have picked it after reading the ballots |
+| All six seats get a night answer, dead ones too | The size of the transaction stays the same and says nothing |
+| The host saves its secret before the promise, and opens unfinished games | Otherwise a crash would look like cheating, or cheating like a crash |
+| In the browser, the host swaps its secret instead of silently swapping two cards | Players could never have noticed the old trick. Now the two hashes differ on screen, which is the same check the audit makes |
+| The host announces vote counts in the browser game | Players can reason: one spoken vote too many means the mafia lied, more than one means the host did. In simulations a citizen who compares them wins about 79% of games, one who votes at random 68% |
+| A last call before each phase closes | On a live table a payment can fail without a word. Four blocks before the end the bot tells the group how many ballots are in blocks, and tells each person in private whether theirs is. It never says what a ballot holds |
+| The bot names the roles after the reveal | The viewing key is public by then, and players want to know who the mafia was without opening a file |
+| No betting | Out of scope and against the event rules |

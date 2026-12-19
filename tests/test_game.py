@@ -1,0 +1,524 @@
+import base64
+import copy
+import json
+import pathlib
+import random
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from shielded_mafia import ed25519, protocol, rules, verify
+from shielded_mafia.bots import Bot
+from shielded_mafia.chain import ChainError, SimNet, ZecdWallet
+from shielded_mafia.cli import play
+from shielded_mafia.host import Host
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def quiet(*_, **__):
+    pass
+
+
+SIGNERS = {}  # game id -> the host's key, so that tests can forge memos the way a real host could
+
+
+def finished_game(seed=0, host_class=Host, bot_class=Bot, **options):
+    net = SimNet()
+    table, players = net.wallet("host"), net.wallet("players")
+    bots = [bot_class(players, s, seed) for s in range(1, rules.SEATS + 1)]
+    host = host_class(table, [b.entry for b in bots], say=quiet, **options)
+    reveal = play(host, bots, say=quiet)
+    SIGNERS[host.game] = host.signer
+    return verify.transcript(table, reveal)
+
+
+def failures(data):
+    return [c["name"] for c in verify.verify(data)[0] if not c["ok"]]
+
+
+def memos(data, kind):
+    """[(record, message)] of one kind. The records can be changed in place."""
+    return [(r, m) for r in sorted(data["records"], key=protocol.order)
+            if (m := protocol.parse(r["memo"])) and m["t"] == kind]
+
+
+def resign(record, message, **changes):
+    signer = SIGNERS[message["g"]]
+    message = {k: v for k, v in {**message, **changes}.items() if k not in ("zm", "x")}
+    record["memo"] = protocol.seal(signer, message.pop("t"), message.pop("g"), **message)
+
+
+def cheats(data):
+    """Every way to cheat that the audit promises to catch. A cheating host signs its own
+    lies and sends them in real transactions, so every forged memo here is signed too."""
+    end = memos(data, "E")[0][0]["height"]
+    starts = [r["height"] for r, _ in memos(data, "P")[::rules.SEATS]]
+    seed_block = memos(data, "C")[0][1]["b"]
+    liar = lambda m: not m["f"][1] if m["f"] else None
+
+    def forge(change):
+        copied = copy.deepcopy(data)
+        change(copied)
+        return copied
+
+    def both(kind, **changes):  # the same lie to everybody, in one announcement
+        def change(d):
+            txid = memos(d, kind)[0][0]["txid"]
+            for r, m in memos(d, kind):
+                if r["txid"] == txid:
+                    resign(r, m, **{k: v(m) if callable(v) else v for k, v in changes.items()})
+        return forge(change)
+
+    def one(kind, pick=lambda m: True, record=None, **changes):
+        def change(d):
+            r, m = next((r, m) for r, m in memos(d, kind) if pick(m))
+            if changes:
+                resign(r, m, **{k: v(m) if callable(v) else v for k, v in changes.items()})
+            r.update(record or {})
+        return forge(change)
+
+    def extra(kind, pick=lambda m: True, record=None, **changes):
+        def change(d):
+            r, m = next((r, m) for r, m in memos(d, kind) if pick(m))
+            r = {**r, "txid": "e" * 64, **(record or {})}
+            resign(r, m, **{k: v(m) if callable(v) else v for k, v in changes.items()})
+            d["records"].append(r)
+        return forge(change)
+
+    def move(kind, height):
+        def change(d):
+            txid = memos(d, kind)[0][0]["txid"]
+            for r in d["records"]:
+                if r["txid"] == txid:
+                    r["height"] = height
+        return forge(change)
+
+    answered = lambda m: m["f"]
+    mafia = next(m["s"] for _, m in memos(data, "R") if m["role"] == "mafia")
+    other = next(r["address"] for r, m in memos(data, "R") if m["s"] == mafia)
+
+    yield "another secret", forge(lambda d: d["reveal"].update(secret="00" * 32))
+    yield "another player", forge(lambda d: d["reveal"]["roster"][0].update(a="usim1someoneelse"))
+    yield "another player key", forge(lambda d: d["reveal"]["roster"][0].update(
+        k=ed25519.public_key(b"host" * 8).hex()))
+    yield "two seats with one key", forge(lambda d: d["reveal"]["roster"][0].update(k=d["reveal"]["roster"][1]["k"]))
+    dealt = verify.roles_of(data)  # one hash in 30 deals the same cards, so look for one that doesn't
+    yield "another block hash", next(d for n in range(99) if verify.roles_of(
+        d := forge(lambda d: d.update(block_hash=f"{n:064x}"))) != dealt)
+    yield "commitment after the seed block", move("C", seed_block)
+    yield "voting time changed later", both("C", w=9)
+    yield "roster hash of another table", both("C", r="0" * 64)
+    yield "second commitment", extra("C")
+    yield "prepared another game in the same wallet", extra("C", g="0badcafe")
+    yield "unsigned memo", forge(lambda d: d["records"].append({**memos(d, "P")[0][0], "txid": "e" * 64, "memo": "psst"}))
+    yield "false role", one("R", role=lambda m: "citizen" if m["role"] != "citizen" else "mafia")
+    yield "role sent to a friend", one("R", record={"address": "usim1friend"})
+    yield "role corrected after the last vote", one("R", record={"height": end, "txid": "e" * 64})
+    yield "false role first, true role later", extra("R", role="detective", record={"height": starts[-1]})
+    yield "ballot address outside the game wallet", one("R", b="usim1trap")
+    yield "role memo with another player's key", one("R", k="0" * 32)
+    yield "false night answer", one("I", answered, f=lambda m: [m["f"][0], liar(m)])
+    yield "false answer corrected later", extra("I", answered, f=lambda m: [m["f"][0], liar(m)], record={"height": end})
+    yield "answer shown to the mafia", one("I", answered, record={"address": other})
+    yield "copy of the answer for the mafia", extra("I", answered, record={"address": other})
+    yield "answer withheld until the end", one("I", answered, record={"height": end, "txid": "e" * 64}) \
+        if len(starts) > 1 else one("I", answered, f=None)
+    yield "answer denied", one("I", answered, f=None)
+    yield "hidden survivor", both("P", a=lambda m: m["a"][1:])
+    yield "phase opened before the last one closed", move("P", seed_block)
+    yield "wrong winner", both("E", w=lambda m: "town" if m["w"] == "mafia" else "mafia")
+    yield "wrong survivors", both("E", a=[1])
+    yield "never finished", forge(lambda d: [d["records"].remove(r) for r, _ in memos(d, "E")])
+    for kind in "CPE":
+        yield f"{kind}: one player was told something else", one(kind, **{
+            "C": {"w": 8}, "P": {"a": [1]}, "E": {"w": "draw"}}[kind])
+        yield f"{kind}: one player was left out", one(kind, record={"address": "usim1nobody"})
+
+
+class Rules(unittest.TestCase):
+    def test_every_deal_has_the_same_cards(self):
+        for n in range(200):
+            self.assertEqual(sorted(rules.deal(str(n)).values()), sorted(rules.ROLES))
+
+    def test_deal_is_fair(self):
+        seats = [0] * rules.SEATS
+        for n in range(6000):
+            for seat, role in rules.deal(f"fair{n}").items():
+                seats[seat - 1] += role == "mafia"
+        for count in seats:  # expected 1000 each, standard deviation about 29
+            self.assertAlmostEqual(count, 1000, delta=170)
+
+    def test_day_tie_spares_everyone(self):
+        self.assertEqual(rules.resolve_day({1, 2, 3, 4}, {1: 2, 2: 1, 3: 2, 4: 1}), 0)
+        self.assertEqual(rules.resolve_day({1, 2, 3}, {1: 2}), 0)
+        self.assertEqual(rules.resolve_day({1, 2, 3}, {1: 2, 3: 2}), 2)
+
+    def test_mafia_cannot_kill_mafia(self):
+        roles = {1: "mafia", 2: "mafia", 3: "citizen"}
+        self.assertEqual(rules.resolve_night("s", "N1", roles, {1, 2, 3}, {1: 2, 2: 2})[0], 0)
+
+
+class Ballots(unittest.TestCase):
+    secrets = {n: bytes([n]) * 32 for n in range(1, 5)}
+    keys = {n: ed25519.public_key(s).hex() for n, s in secrets.items()}
+    game = "0badcafe"
+
+    def ballot(self, seat, target, signer=None, height=10, txid="t", phase="D1", n=1):
+        memo = protocol.ballot(self.game, phase, target, self.secrets[signer or seat], n)
+        return {"txid": txid, "height": height, "dir": "in", "out": 0, "address": "x",
+                "index": protocol.BALLOT_BASE + seat, "memo": memo}
+
+    def read(self, *records, alive=(1, 2, 3)):
+        return protocol.collect(records, self.game, "D1", 12, set(alive), self.keys)
+
+    def test_a_vote_can_be_changed_but_not_changed_back(self):
+        first, second = self.ballot(1, 2, n=1), self.ballot(1, 3, n=2, height=11)
+        replay = {**first, "height": 12, "txid": "z"}  # the host re-sends the player's old ballot
+        self.assertEqual(self.read(first, second)[0], {1: 3})
+        self.assertEqual(self.read(first, second, replay)[0], {1: 3})
+
+    def test_bad_ballots_are_ignored(self):
+        for name, record in {
+            "bad signature": self.ballot(1, 2, signer=2),  # the host, or anybody else, signs for seat 1
+            "seat is not alive": self.ballot(4, 2),
+            "invalid target": self.ballot(1, 5),
+            "too late": self.ballot(1, 2, height=13),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.read(record), ({}, [(record["index"] - protocol.BALLOT_BASE, name)]))
+        self.assertEqual(self.read(self.ballot(1, 2, phase="N1")), ({}, []))  # belongs to another phase
+
+    def test_memos_have_one_legal_spelling(self):
+        good = self.ballot(1, 2)["memo"]
+        self.assertIsNotNone(protocol.parse(good))
+        for bad in odd_spellings(good):
+            with self.subTest(str(bad)[:60]):
+                self.assertIsNone(protocol.parse(bad))
+
+    def test_worst_case_memos_fit(self):
+        address, key = "utest1" + "q" * 130, bytes(32)
+        protocol.seal(key, "R", self.game, s=6, role="detective", k="a" * 32, b=address)
+        protocol.seal(key, "C", self.game, c="a" * 64, r="a" * 64, h="a" * 64, b=999999999, w=999)
+        protocol.seal(key, "P", self.game, p="N6", a=[1, 2, 3, 4, 5, 6], r={"p": "D5", "out": 6})
+
+
+def odd_spellings(memo):
+    """Memos that one JSON parser or another would accept as the same message."""
+    yield from ["", "null", "[]", "7", "{", "\x00", '{"zm":2}', "[" * 5000, None, 5, memo + " ", " " + memo, memo + "\n"]
+    yield memo.replace('"zm":2', '"zm":2.0')
+    yield memo.replace('"zm":2', '"zm":true')
+    yield memo.replace('"v":2', '"v":2.0')
+    yield memo.replace('"v":2', '"v":2e0')
+    yield memo.replace('"v":2', '"v":02')
+    yield memo.replace('"v":2', '"v":"2"')
+    yield memo.replace('"v":2', '"v":2,"v":3')
+    yield memo.replace('"v":2', '"v":\u0662')
+    yield memo.replace('"n":1', '"n":1,"y":NaN')
+    yield memo.replace(',"x":"', ',"x":" ')
+    yield memo[:-3] + memo[-3].upper() + "g" + memo[-1]
+
+
+SMALL_ORDER = ["01" + "00" * 31, "ec" + "ff" * 30 + "7f", "00" * 32, "00" * 31 + "80",
+               "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+               "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a", "ff" * 32]
+
+
+class Signatures(unittest.TestCase):
+    def test_rfc8032_vectors(self):
+        for secret, public, message, signature in [
+            ("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+             "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "",
+             "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"),
+            ("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+             "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72",
+             "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"),
+        ]:
+            secret, public, message, signature = map(bytes.fromhex, (secret, public, message, signature))
+            self.assertEqual(ed25519.public_key(secret), public)
+            self.assertEqual(ed25519.sign(secret, message), signature)
+            self.assertTrue(ed25519.verify(public, message, signature))
+            self.assertFalse(ed25519.verify(public, message + b"x", signature))
+            self.assertFalse(ed25519.verify(public, message, signature[:-1] + b"\xff"))
+            self.assertTrue(ed25519.valid_key(public))
+
+    def test_small_order_keys_are_refused(self):
+        for key in SMALL_ORDER:
+            self.assertFalse(ed25519.valid_key(bytes.fromhex(key)), key)
+
+
+class Zecd(unittest.TestCase):
+    """The zecd adapter against canned replies, in the shapes zecd documents."""
+
+    def wallet(self, **replies):
+        wallet = ZecdWallet("http://unused", "u", "p", poll=0, timeout=1)
+        wallet.calls = []
+
+        def rpc(method, *params):
+            wallet.calls.append((method, params))
+            reply = replies[method]
+            return reply.pop(0) if isinstance(reply, list) and reply and isinstance(reply[0], list) else reply
+        wallet.rpc = rpc
+        return wallet
+
+    def entry(self, **changes):
+        return {"txid": "t1", "status": "mined", "blockheight": 7, "outgoing": False, "outindex": 0,
+                "diversifier_index": 1001, "address": "utest1x", "memoStr": "hi", **changes}
+
+    def test_history_keeps_mined_memos_and_finds_plain_payments(self):
+        entries = [self.entry(), self.entry(txid="t2", memoStr=None, outgoing=True),
+                   self.entry(txid="t3", status="pending", blockheight=None)]
+        wallet = self.wallet(z_listtransactions=[entries, entries, entries])
+        self.assertEqual([(r["txid"], r["dir"], r["index"]) for r in wallet.history()], [("t1", "in", 1001)])
+        self.assertEqual(wallet.mined_height("t2"), 7)
+        self.assertIsNone(wallet.mined_height("t3"))
+
+    def test_a_wallet_recognises_only_its_own_ballot_address(self):
+        def missing(*_):
+            raise ChainError("already generated with different receiver types")
+        for info, derived, expected in (
+                ({"ismine": True, "diversifier_index": 1001}, None, True),    # it has seen a ballot
+                ({"ismine": False}, "utest1x", True),                        # no ballot came yet
+                ({"ismine": True, "diversifier_index": 1002}, None, False),  # another seat's address
+                ({"ismine": False}, "utest1y", False), ({"ismine": False}, None, False)):
+            wallet = self.wallet(getaddressinfo=info)
+            wallet.address = (lambda index, a=derived: a) if derived else missing
+            self.assertEqual(wallet.owns("utest1x", 1001), expected)
+
+    def test_send_is_memo_only_and_fully_shielded(self):
+        done = [{"status": "success", "result": {"txid": "abc"}}]
+        wallet = self.wallet(z_sendmany="op", z_getoperationstatus=[done])
+        self.assertEqual(wallet.send([("utest1x", "hi")]), "abc")
+        self.assertEqual(wallet.calls[0][1], (
+            "ANY_ORCHARD", [{"address": "utest1x", "amount": 0, "memo": b"hi".hex()}], 1, None, "FullPrivacy"))
+
+    def test_send_retries_only_when_change_is_confirming(self):
+        short = [{"status": "failed", "error": {"message": "Insufficient funds"}}]
+        done = [{"status": "success", "result": {"txid": "abc"}}]
+        wallet = self.wallet(z_sendmany="op", z_getoperationstatus=[short, done])
+        self.assertEqual(wallet.send([("a", "m")]), "abc")
+        other = [{"status": "failed", "error": {"message": "rejected by node"}}]
+        with self.assertRaises(ChainError):
+            self.wallet(z_sendmany="op", z_getoperationstatus=[other]).send([("a", "m")])
+
+
+class Audit(unittest.TestCase):
+    def test_many_honest_games_pass(self):
+        results = set()
+        for n in range(24):
+            data = finished_game(n)
+            self.assertEqual(failures(data), [])
+            results.add(memos(data, "E")[0][1]["w"])
+        self.assertTrue({"mafia", "town"} <= results, results)
+
+    def test_every_cheat_is_caught(self):
+        for seed in (1, 4):  # games of different length
+            data = finished_game(seed)
+            for name, forged in cheats(data):
+                with self.subTest(name, seed=seed):
+                    self.assertNotEqual(failures(forged), [])
+
+    def test_strangers_and_players_cannot_frame_the_host(self):
+        """None of these change the result: the host did nothing wrong."""
+        data = finished_game(1)
+        end = max(r["height"] for r in data["records"])
+        before = verify.verify(data)
+        for name, record, memo in framing(data, end):
+            with self.subTest(name):
+                after = verify.verify({**data, "records": data["records"] + [{**record, "memo": memo, "txid": "f" * 64}]})
+                self.assertEqual(before[0], after[0])
+                self.assertEqual([s["acts"] for s in before[1]], [s["acts"] for s in after[1]])
+
+    def test_audit_shows_votes_that_did_not_count(self):
+        data = finished_game(1)
+        victim = memos(data, "A")[0][0]
+        victim["height"] += 1000
+        step = verify.verify(data)[1][0]
+        self.assertEqual(step["rejected"], [[victim["index"] - protocol.BALLOT_BASE, "too late"]])
+        self.assertEqual(step["silent"], [victim["index"] - protocol.BALLOT_BASE])
+
+    def test_crash_leaves_enough_to_prove_the_promise(self):
+        kept = []
+        data = finished_game(1, keep=lambda state: kept.append(json.loads(json.dumps(state))))
+        self.assertEqual({k: v for k, v in data["reveal"].items() if k != "ufvk"}, kept[0])
+        stopped = {**data, "records": [r for r in data["records"] if r["height"] <= memos(data, "P")[0][0]["height"]]}
+        self.assertEqual(failures(stopped), ["N1: night answers were honest, private and on time", "The host finished the game"])
+
+    def test_a_replaced_block_does_not_hurt_an_honest_host(self):
+        class Shaky(Host):  # the newest block is replaced right after it appears
+            def start(self):
+                real, seen = self.chain.block_hash, []
+                self.chain.block_hash = lambda n: "00" * 32 if self.chain.height() < n + 2 else real(n)
+                super().start()
+                self.chain.block_hash = real
+        self.assertEqual(failures(finished_game(1, Shaky, settle=2)), [])
+        self.assertNotEqual(failures(finished_game(1, Shaky, settle=0)), [])
+
+    def test_garbage_files_fail_politely(self):
+        data = finished_game(1)
+        for broken in ({}, [], None, {**data, "reveal": {}}, {**data, "records": None}, {**data, "ballots": []},
+                       {**data, "records": [{}]}, {**data, "reveal": {**data["reveal"], "roster": [1] * 6}}):
+            self.assertNotEqual(failures(broken), [])
+
+    def test_viewing_key_sees_enough(self):
+        """A watch-only wallet can't see the sending side of payments a wallet makes to
+        itself. The audit must not depend on any (a real testnet game taught us this)."""
+        data = finished_game(2)
+        sent = {(r["txid"], r["out"]) for r in data["records"] if r["dir"] == "out"}
+        received = {(r["txid"], r["out"]) for r in data["records"] if r["dir"] == "in"}
+        self.assertEqual(sent & received, set())
+
+    def test_host_that_drops_a_ballot_is_caught(self):
+        class Crooked(Host):
+            def close(self):
+                honest = self.roles
+                if self.phase == "N1":  # pretend the mafia never chose a victim
+                    self.roles = {s: "citizen" if r == "mafia" else r for s, r in honest.items()}
+                super().close()
+                self.roles = honest
+                return rules.winner(honest, self.alive)
+        self.assertNotEqual(failures(finished_game(2, Crooked)), [])
+
+    def test_a_ballot_address_outside_the_game_wallet_is_caught(self):
+        class Trap(Host):
+            def start(self):
+                real, stranger = self.chain.address, self.chain.net.wallet("stranger")
+                self.chain.address = lambda i: (stranger.address(i) if i == protocol.BALLOT_BASE + 3 else real(i))
+                super().start()
+        self.assertEqual(failures(finished_game(1, Trap))[:1],
+                         ["Ballots went to the game wallet, under the players' own keys"])
+
+    def test_players_see_only_their_own_memos(self):
+        net = SimNet()
+        table, alice, bob = net.wallet("host"), net.wallet("alice"), net.wallet("bob")
+        table.send([(alice.address(1), "for alice")])
+        net.mine()
+        self.assertEqual([r["memo"] for r in alice.history()], ["for alice"])
+        self.assertEqual(bob.history(), [])
+
+    def test_every_living_player_transacts_every_phase(self):
+        for step in verify.verify(finished_game(3))[1]:
+            self.assertEqual((step["silent"], step["rejected"]), ([], []))
+
+
+def framing(data, end):
+    ballot, message = next((r, m) for r, m in memos(data, "A") if m["v"] == 0)
+    stranger = {**ballot, "dir": "out", "index": None, "height": end + 1}
+    for n, odd in enumerate(odd_spellings(ballot["memo"])):
+        yield f"odd ballot {n}", ballot, odd
+    yield "ballot signed by somebody else", ballot, protocol.ballot(message["g"], message["p"], 0, b"x" * 32, 99)
+    yield "replayed ballot", ballot, ballot["memo"]
+    yield "host-like memo after the key is public", stranger, memos(data, "C")[0][0]["memo"]
+    yield "junk after the key is public", stranger, "hello"
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class BrowserAudit(unittest.TestCase):
+    def test_javascript_agrees_with_python(self):
+        games = [finished_game(n) for n in range(10)]
+        games += [forged for n in (1, 5) for _, forged in cheats(games[n])]
+        games += [{**games[2], "records": games[2]["records"] + [{**r, "memo": m, "txid": "f" * 64}]}
+                  for _, r, m in framing(games[2], 10**6)]
+        games += [{}, {**games[0], "reveal": {}}, {**games[0], "ballots": []}]
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "games.json"
+            path.write_text(json.dumps(games))
+            script = ("const{verify}=require(process.argv[1]);const g=JSON.parse(require('fs')"
+                      ".readFileSync(process.argv[2]));(async()=>{const o=[];for(const x of g)"
+                      "{const r=await verify(x);o.push([r.checks.map(c=>[c.name,c.ok]),r.timeline])}"
+                      "console.log(JSON.stringify(o))})()")
+            out = subprocess.run(["node", "-e", script, str(ROOT / "web/verify.js"), str(path)],
+                                 capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        for data, (checks, timeline) in zip(games, json.loads(out.stdout), strict=True):
+            expected, steps = verify.verify(data)
+            self.assertEqual(checks, [[c["name"], c["ok"]] for c in expected])
+            self.assertEqual(timeline, steps)
+
+    def test_javascript_refuses_the_same_keys(self):
+        good = [ed25519.public_key(bytes([n]) * 32).hex() for n in range(8)]
+        torsion = ed25519._unpack(bytes.fromhex(SMALL_ORDER[4]))
+        mixed = [ed25519._pack(ed25519._add(ed25519._unpack(bytes.fromhex(k)), torsion)).hex() for k in good]
+        keys = good + mixed + SMALL_ORDER
+        script = "const{validKey}=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(process.argv[2]).map(validKey)))"
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/verify.js"), json.dumps(keys)],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(json.loads(out.stdout), [True] * 8 + [False] * (len(keys) - 8))
+        self.assertEqual([ed25519.valid_key(bytes.fromhex(k)) for k in keys], [True] * 8 + [False] * (len(keys) - 8))
+
+    def test_player_page_ballots_count(self):
+        script = ("const P=require(process.argv[1]);(async()=>{const k=await P.newKey();"
+                  "const m=await P.ballot(k.secret,'0badcafe','D2',3,7);"
+                  "console.log(JSON.stringify([k.public,m,P.link('utest1abc',m),"
+                  "P.table('#g=0badcafe&p=D2&a=1,3&n=Ada%2C%20K,%D0%90,%ZZ'),P.table('#g=x&p=D2&a=1'),P.read('{}')]))})()")
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/play.js")],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        public, memo, link, table, bad_table, bad_card = json.loads(out.stdout)
+        self.assertTrue(protocol.signed(memo, public))
+        self.assertEqual((protocol.parse(memo)["v"], protocol.parse(memo)["n"]), (3, 7))
+        packed = link.split("memo=")[1]
+        self.assertEqual(base64.urlsafe_b64decode(packed + "=" * (-len(packed) % 4)).decode(), memo)
+        self.assertEqual(table, {"game": "0badcafe", "phase": "D2", "alive": [1, 3], "host": None,
+                                 "names": ["Ada, K", "А", ""]})
+        self.assertEqual((bad_table, bad_card), (None, None))
+
+    def test_player_page_offers_a_choice_to_every_role(self):
+        """Runs the whole page, not only its library: a night without buttons once got past every other test."""
+        out = subprocess.run(["node", str(ROOT / "tests/page.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen = json.loads(out.stdout)
+        self.assertEqual(len(seen), 12)
+        for case, (hint, buttons, link, role) in seen.items():
+            lang, card, phase = case.split("/")
+            self.assertTrue(hint and role, case)
+            self.assertEqual(len(buttons), 1 if card == "citizen" and phase == "N1" else 3, case)  # two others or nobody
+            self.assertTrue(link.startswith("zcash:utest1ballot?amount="), case)
+            if len(buttons) > 1:
+                self.assertIn("2. Ada", buttons, case)
+
+    def test_player_page_spots_a_swapped_key_and_a_stranger(self):
+        script = ("const P=require(process.argv[1]),V=require(process.argv[2]);(async()=>{"
+                  "const me=await P.newKey(),host=await P.newKey(),other=await P.newKey();"
+                  "const role=(k,by)=>P.seal(by.secret,'R','0badcafe',{s:1,role:'mafia',k:k.public.slice(0,32),b:'usim1x'});"
+                  "const o=[];for(const m of [await role(me,host),await role(other,host),await role(me,other)])"
+                  "o.push(await P.doubt(m,P.read(m),me,host.public));console.log(JSON.stringify(o))})()")
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/play.js"), str(ROOT / "web/verify.js")],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(out.stdout or "0"), [None, "foreign", "unsigned"], out.stderr)
+
+    def test_every_check_has_a_russian_name(self):
+        names = {c["name"] for d in (finished_game(1), {}) for c in verify.verify(d)[0]}
+        script = "const n=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(process.argv[2]).map(x=>n(x,'ru'))))"
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/checks.js"), json.dumps(sorted(names))],
+                             capture_output=True, text=True, timeout=30)
+        for name in json.loads(out.stdout):
+            self.assertNotRegex(name, "[A-Za-z]")
+
+    def test_published_testnet_games_pass(self):
+        shown = (ROOT / "web/real.js").read_text()  # the site must show these same games
+        shown = json.loads(shown[shown.index("{"):].rstrip().rstrip(";"))
+        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table"}
+        self.assertEqual(set(shown), set(files))
+        for name, file in files.items():
+            with self.subTest(file):
+                data = json.loads((ROOT / f"examples/{file}.json").read_text())
+                self.assertEqual(data["network"], "testnet")
+                self.assertEqual(failures(data), [])
+                self.assertEqual(shown[name], data)
+
+    def test_browser_games_pass_the_python_audit(self):
+        script = ("const{autoplay,CHEATS}=require(process.argv[1]);(async()=>{const o=[];"
+                  "for(const c of [null,...CHEATS])for(let i=0;i<4;i++){const g=await autoplay(c);"
+                  "o.push([c,g.transcript()])}console.log(JSON.stringify(o))})()")
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/engine.js")],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        for cheat, data in json.loads(out.stdout):
+            with self.subTest(cheat):
+                self.assertEqual(bool(failures(data)), cheat is not None)
+
+
+if __name__ == "__main__":
+    unittest.main()

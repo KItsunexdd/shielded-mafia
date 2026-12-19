@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-time="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta name="description" content="Mafia where the host is a suspect too. Roles and votes travel in shielded Zcash memos, so the host can be checked after the game.">
+<meta property="og:title" content="Shielded Mafia: the host is a suspect too">
+<meta property="og:description" content="Find the mafia, then catch the host. Roles and votes travel in shielded Zcash memos, so a lie leaves proof.">
+<meta property="og:image" content="https://kitsunexdd.github.io/shielded-mafia/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Shielded Mafia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312131c'/%3E%3Cpath d='M4 17h24v3H4zM9 17l2-9h10l2 9z' fill='%23f2bb45'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="mark" href="index.html">Shielded Mafia</a>
+  <a href="audit.html#real" id="real"></a>
+  <button id="sound"></button>
+  <button id="lang"></button>
+</header>
+<main>
+<div id="intro">
+  <div class="hero">
+    <div>
+      <h1 data-t="title"></h1>
+      <p data-t="lead"></p>
+      <button class="main" id="start" data-t="start"></button>
+      <p class="fine" data-t="practice"></p>
+      <p class="score" id="score" hidden></p>
+    </div>
+    <div id="art" aria-hidden="true"></div>
+  </div>
+  <div class="how">
+    <div><h2 data-t="how1"></h2><p data-t="how1text"></p></div>
+    <div><h2 data-t="how2"></h2><p data-t="how2text"></p></div>
+    <div><h2 data-t="how3"></h2><p data-t="how3text"></p></div>
+  </div>
+</div>
+<div id="game" hidden>
+  <div class="stage">
+    <div>
+      <div class="host"><span id="hostface" aria-hidden="true"></span><p id="says" aria-live="polite"></p></div>
+      <div class="seats" id="seats"></div>
+      <div class="act" id="act"></div>
+    </div>
+    <div class="side">
+      <section><h2 data-t="logTitle"></h2><ul id="log"></ul></section>
+      <section><h2 data-t="chainTitle"></h2><p data-t="chainText"></p><ul id="chain"></ul></section>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<script src="verify.js"></script>
+<script src="play.js"></script>
+<script src="checks.js"></script>
+<script src="faces.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+// Player side. The signing key and the role memo never leave this browser.
+(function (root) {
+  if (typeof require === "function") require("./verify.js");
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  const b64url = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  async function newKey() {
+    const pair = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+    return { secret: await crypto.subtle.exportKey("jwk", pair.privateKey),
+             public: hex(await crypto.subtle.exportKey("raw", pair.publicKey)) };
+  }
+
+  // Same bytes as protocol.seal() in Python; a test compares them.
+  async function seal(jwk, kind, game, fields) {
+    const key = await crypto.subtle.importKey("jwk", jwk, "Ed25519", false, ["sign"]);
+    const body = JSON.stringify({ zm: 2, t: kind, g: game, ...fields }).slice(0, -1);
+    return `${body},"x":"${hex(await crypto.subtle.sign("Ed25519", key, new TextEncoder().encode(body)))}"}`;
+  }
+  // n counts this player's choices. The highest one wins, whatever order they are mined in.
+  const ballot = (jwk, game, phase, target, n = 1) => seal(jwk, "A", game, { p: phase, v: target, n });
+
+  // ZIP 321 payment request. The tiny amount only keeps wallets that refuse zero happy.
+  const link = (address, memo) => `zcash:${address}?amount=0.00001&memo=${b64url(memo)}`;
+
+  // Host memos a player may paste: the promise (C), the role (R) or a night answer (I).
+  function read(memo) {
+    const d = root.ShieldedMafia.parse(memo.trim());
+    return d && "CRI".includes(d.t) ? d : null;
+  }
+
+  // Is this really my role, from the host that locked in this game? Returns a problem or null.
+  async function doubt(memo, card, key, hostKey) {
+    if (card.k !== key.public.slice(0, 32)) return "foreign"; // the host holds another key for this seat
+    if (hostKey && !await root.ShieldedMafia.signed(memo, hostKey)) return "unsigned";
+    return null;
+  }
+
+  const name = text => { try { return decodeURIComponent(text).slice(0, 32); } catch { return ""; } };
+
+  // The bot's link carries only public facts: #g=<game>&p=<phase>&a=<living seats>&h=<host key>&n=<names>
+  function table(hash) {
+    const q = new URLSearchParams(hash.replace(/^#/, ""));
+    const alive = (q.get("a") || "").split(",").filter(Boolean).map(Number);
+    return /^[0-9a-f]{8}$/.test(q.get("g") || "") && /^[ND][1-9]$/.test(q.get("p") || "")
+      && alive.length && alive.every(n => Number.isInteger(n) && n > 0 && n < 100)
+      ? { game: q.get("g"), phase: q.get("p"), alive, host: /^[0-9a-f]{64}$/.test(q.get("h") || "") ? q.get("h") : null,
+          names: hash.match(/[#&]n=([^&]*)/)?.[1].split(",").map(name) || [] } : null;
+  }
+
+  root.Play = { newKey, seal, ballot, link, read, doubt, table };
+  if (typeof module !== "undefined") module.exports = root.Play;
+})(globalThis);

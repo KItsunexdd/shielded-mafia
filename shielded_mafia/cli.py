@@ -1,0 +1,126 @@
+import argparse
+import json
+import secrets
+import sys
+
+from . import rules, texts, verify, wallets
+from .bots import Bot
+from .chain import ChainError, SimNet
+from .host import Host
+
+
+def show(event, **data):
+    print(texts.event("en", event, data) + "\n")
+
+
+def play(host, bots, say=show):
+    """Runs a game to the end. Seats without a scripted bot belong to live players."""
+    host.start()
+    result, history = None, []
+    for phase in rules.phases():
+        host.open(phase)
+        living = [b for b in bots if b.seat in host.alive]
+        for bot in living:
+            bot.read(host.game, host.begin)
+        minds = [b for b in living if hasattr(b, "consider")]
+        for bot in minds:
+            bot.history, bot.speeches = [dict(h) for h in history], []
+        for bot in minds:
+            speech = bot.consider(phase, host.alive)
+            if speech:
+                say("speech", seat=bot.seat, text=speech)
+                for other in minds:
+                    other.speeches.append({"seat": bot.seat, "said": speech})
+        accused = None
+        if phase[0] == "D":
+            for bot in living:
+                accused = accused or bot.accuse(host.alive)
+            if accused:
+                say("claim", seat=accused)
+        for bot in living:
+            bot.act(phase, host.alive, accused)
+        if living:
+            say("sent", count=len(living))
+        result = host.close()
+        history.append({"phase": phase, "out": host.last["out"]})
+        if result:
+            break
+    return host.finish(result or "draw")
+
+
+def report(data):
+    checks, timeline = verify.verify(data)
+    print("\nAUDIT")
+    print("  Compare with what you saw before the game:")
+    print(f"  commitment {verify.promise(data)}")
+    for seat, player in enumerate(data["reveal"]["roster"], 1):
+        print(f"  seat {seat} key {player['k'][:16]}")
+    print()
+    for c in checks:
+        print(f"  {'PASS' if c['ok'] else 'FAIL'}  {c['name']}{'  <- ' + c['detail'] if c['detail'] else ''}")
+    if all(c["ok"] for c in checks):
+        print("\nRoles:", ", ".join(f"{s}={r}" for s, r in verify.roles_of(data).items()))
+        for t in timeline:
+            print(f"  {t['phase']}: ballots {t['acts']} -> out: {t['out'] or 'nobody'}")
+            for seat in t["silent"]:
+                print(f"      no valid ballot from seat {seat}")
+            for seat, reason in t["rejected"]:
+                print(f"      not counted: a ballot to seat {seat}'s address, {reason}")
+        print(f"\nAll {len(checks)} checks passed. Every claim the host made matches the signed memos.")
+        return 0
+    print("\nAudit FAILED. Do not trust this game.")
+    return 1
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="shielded-mafia")
+    commands = parser.add_subparsers(dest="command", required=True)
+    demo = commands.add_parser("demo", help="play a full game with six scripted players")
+    demo.add_argument("--network", choices=["sim", "testnet"], default="sim")
+    demo.add_argument("--out", default="game.json")
+    demo.add_argument("--window", type=int, default=6, help="testnet blocks per phase, about 25 s each")
+    bot = commands.add_parser("telegram", help="host live games in Telegram")
+    bot.add_argument("--page", default="http://localhost:8791", help="where the web folder is served")
+    bot.add_argument("--window", type=int, default=20, help="testnet blocks per phase, about 25 s each")
+    chain = commands.add_parser("audit", help="rebuild a testnet game from the chain itself")
+    chain.add_argument("file")
+    audit = commands.add_parser("verify", help="audit a saved game")
+    audit.add_argument("file")
+    daemons = commands.add_parser("wallets", help="manage the local testnet wallets")
+    daemons.add_argument("action", choices=["up", "status", "down"])
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "wallets":
+            wallets.run(args.action)
+            return 0
+        if args.command == "verify":
+            with open(args.file) as f:
+                return report(json.load(f))
+        if args.command == "telegram":
+            from .telegram import serve
+            return serve(args.page, args.window)
+        if args.command == "audit":
+            with open(args.file) as f:
+                reveal = json.load(f)["reveal"]
+            return report(wallets.audit(reveal))
+        if args.network == "sim":
+            print("SIMULATED NETWORK: no real Zcash transactions in this run.\n")
+            net = SimNet()
+            table, players = net.wallet("host"), net.wallet("players")
+        else:
+            players = wallets.start(wallets.BANK)
+            table = wallets.new_game(players)
+        window, delay, settle = (3, 4, 0) if args.network == "sim" else (args.window, 8, 2)
+        seed = 0 if args.network == "sim" else secrets.token_hex(16)
+        bots = [Bot(players, seat, seed) for seat in range(1, rules.SEATS + 1)]
+        reveal = play(Host(table, [b.entry for b in bots], say=show, window=window, delay=delay, settle=settle), bots)
+        data = {"network": args.network, **verify.transcript(table, reveal)}
+        with open(args.out, "w") as f:
+            json.dump(data, f, indent=1)
+        print(f"Saved {args.out}")
+        if args.network == "testnet":
+            wallets.retire(table, players)
+        return report(data)
+    except (ChainError, OSError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2

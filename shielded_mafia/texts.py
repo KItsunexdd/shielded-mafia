@@ -1,0 +1,156 @@
+"""Every sentence people see, in English and Russian."""
+
+EN = {
+    "committed": "Game {game}: the host is locked in. Its promise, also in your wallet:\n{commit}\n"
+                 "Block {block} will deal the roles. Nobody knows it yet.\n\n"
+                 "Players' keys. Is yours right? It is the start of the last word in your /join command.\n{keys}",
+    "dealt": "Roles are in the players' shielded memos.",
+    "night": "Night {n} is open for blocks {begin}-{end}.\nAlive: {alive}",
+    "day": "Day {n} is open for blocks {begin}-{end}. Talk, then vote.\nAlive: {alive}",
+    "last_call": "{count} of {total} ballots are in blocks. About {blocks} blocks left.",
+    "ballot_in": "{phase}: your ballot is in a block and will count.",
+    "ballot_missing": "{phase}: your ballot has not arrived yet, about {blocks} blocks are left. Vote here:\n{link}",
+    "ignored": "Ignored a ballot for seat {seat}: {reason}",
+    "killed": "{who} did not wake up.",
+    "nobody_killed": "Everyone woke up.",
+    "voted": "{who} was voted out.",
+    "nobody_voted": "Nobody was voted out.",
+    "over": "{winner} wins. The host now publishes its secret and this game's viewing key.",
+    "claim": "Someone claims: \"I checked {who}. Mafia.\"",
+    "sent": "{count} living bots sent one shielded transaction each.",
+    "mafia": "The mafia", "town": "The town", "draw": "Nobody",
+    "seat": "Seat {seat}",
+    "help": "Shielded Mafia: the host deals roles through Zcash memos and can't cheat unnoticed.\n\n"
+            "In a group:\n/new opens a table\n/begin starts the game; bots take the empty seats\n"
+            "/ai buys talking AI players for one game\n"
+            "/cancel closes the table\n/link repeats the voting link\n/lang switches the language\n\n"
+            "To take a seat, open {page} and send me the /join command here, in private.",
+    "opened": "The table is open. To take a seat, message @{bot} in private.\n"
+              "When everyone is in, send /begin. Scripted players fill the empty seats.",
+    "already": "This table is already open.",
+    "busy": "Another game is running. One host wallet runs one game at a time.",
+    "no_table": "No table is open. Send /new in a group first.",
+    "private_only": "Send /join to me in private, not here: your address should not be public.",
+    "group_only": "Send this in a group.",
+    "join_usage": "Open {page}, paste your testnet address and send me the command it gives you.",
+    "joined": "You are in, {name}. Your role will arrive in your wallet, not in Telegram.\n"
+              "After the game this address becomes public, so use a new one next time.",
+    "seated": "{name} joined. Seats taken: {count} of {seats}.",
+    "twice": "This address or key already has a seat.",
+    "full": "All seats are taken.",
+    "bad_join": "That is not a valid shielded testnet address and key.",
+    "cancelled": "The table is closed.",
+    "starting": "Preparing a new wallet for this game. It takes a minute or two.",
+    "seats": "Seats:\n{list}",
+    "vote": "Living players, choose here (your choice stays in your browser and wallet):\n{link}",
+    "no_link": "No vote is open right now.",
+    "stopped": "This game has no result. The host still opens its books, so you can check it did nothing wrong.",
+    "audit": "Don't trust the host, check it. Open this file at {page}",
+    "failed": "The game stopped: {error}",
+    "roles": "Who was who:\n{list}",
+    "as_mafia": "mafia", "as_detective": "detective", "as_citizen": "citizen",
+    "passed": "Audit: all {count} checks passed.",
+    "audit_failed": "Audit FAILED: {name}",
+    "bot_name": "Bot {seat}",
+    "ai_name": "AI {seat}",
+    "speech": "{who}: {text}",
+    "ai_off": "AI players are not set up on this server. Scripted ones are free.",
+    "ai_offer": "AI players argue, lie and vote for the empty seats in one game.\n"
+                "Price: {price} TAZ (test coins). Pay from any Zcash testnet wallet:\n{link}\n\n"
+                "AI seats are run by an outside service, which sees the cards of its own seats.",
+    "ai_paid": "Payment received on Zcash testnet. AI players will take the empty seats.",
+}
+
+RU = {
+    "committed": "Игра {game}: ведущий связан обещанием. Оно же пришло вам в кошельки:\n{commit}\n"
+                 "Роли раздаст блок {block}, его пока не знает никто.\n\n"
+                 "Ключи игроков. Твой верный? Это начало последнего слова из команды /join.\n{keys}",
+    "dealt": "Роли пришли игрокам тайными сообщениями.",
+    "night": "Ночь {n} открыта, блоки {begin}-{end}.\nЖивы: {alive}",
+    "day": "День {n} открыт, блоки {begin}-{end}. Обсуждайте и голосуйте.\nЖивы: {alive}",
+    "last_call": "В блоках уже {count} из {total} голосов. Осталось около {blocks} блоков.",
+    "ballot_in": "{phase}: твой голос в блоке, он будет засчитан.",
+    "ballot_missing": "{phase}: твоего голоса ещё нет, осталось около {blocks} блоков. Проголосуй здесь:\n{link}",
+    "ignored": "Голос за место {seat} не засчитан: {reason}",
+    "killed": "{who} не просыпается.",
+    "nobody_killed": "Все проснулись.",
+    "voted": "Выгнали: {who}.",
+    "nobody_voted": "Никого не выгнали.",
+    "over": "Победа: {winner}. Ведущий публикует свой секрет и ключ просмотра этой игры.",
+    "claim": "Кто-то заявляет: «{who} мафия, я проверил».",
+    "sent": "Живые боты ({count}) отправили по одной защищённой транзакции.",
+    "mafia": "мафия", "town": "город", "draw": "никто",
+    "seat": "Место {seat}",
+    "help": "Shielded Mafia: ведущий раздаёт роли через сообщения Zcash и не может сжульничать незаметно.\n\n"
+            "В группе:\n/new открыть стол\n/begin начать; пустые места займут боты\n"
+            "/ai купить говорящих ИИ-игроков на одну игру\n"
+            "/cancel закрыть стол\n/link повторить ссылку для голосования\n/lang сменить язык\n\n"
+            "Чтобы сесть за стол, открой {page} и пришли команду /join сюда, в личку.",
+    "opened": "Стол открыт. Чтобы сесть, напиши @{bot} в личку.\n"
+              "Когда все соберутся, отправьте /begin. Пустые места займут игроки-скрипты.",
+    "already": "Стол уже открыт.",
+    "busy": "Уже идёт другая игра. Один кошелёк ведущего ведёт одну игру.",
+    "no_table": "Стол не открыт. Сначала отправьте /new в группе.",
+    "private_only": "Отправь /join мне в личку, а не сюда: адрес не стоит показывать всем.",
+    "group_only": "Отправь это в группе.",
+    "join_usage": "Открой {page}, вставь тестовый адрес и пришли мне команду, которую даст страница.",
+    "joined": "{name}, место за тобой. Роль придёт в кошелёк, а не в Telegram.\n"
+              "После игры этот адрес станет публичным, в следующий раз бери новый.",
+    "seated": "{name} за столом. Занято мест: {count} из {seats}.",
+    "twice": "Этот адрес или ключ уже за столом.",
+    "full": "Все места заняты.",
+    "bad_join": "Это не похоже на защищённый тестовый адрес и ключ.",
+    "cancelled": "Стол закрыт.",
+    "starting": "Готовлю новый кошелёк для этой игры. Это минута или две.",
+    "seats": "Места:\n{list}",
+    "vote": "Живые игроки, выбирайте здесь (выбор остаётся в браузере и кошельке):\n{link}",
+    "no_link": "Сейчас голосование не открыто.",
+    "stopped": "У этой игры нет итога. Ведущий всё равно раскрывает записи, чтобы вы могли его проверить.",
+    "audit": "Не верьте ведущему, проверьте его. Откройте этот файл на странице {page}",
+    "failed": "Игра остановилась: {error}",
+    "roles": "Кто кем был:\n{list}",
+    "as_mafia": "мафия", "as_detective": "комиссар", "as_citizen": "мирный житель",
+    "passed": "Проверка: все пункты ({count}) пройдены.",
+    "audit_failed": "Проверка НЕ пройдена: {name}",
+    "bot_name": "Бот {seat}",
+    "ai_name": "ИИ {seat}",
+    "speech": "{who}: {text}",
+    "ai_off": "ИИ-игроки на этом сервере не настроены. Игроки-скрипты бесплатны.",
+    "ai_offer": "ИИ-игроки спорят, врут и голосуют за пустые места в одной игре.\n"
+                "Цена: {price} TAZ (тестовые монеты). Оплата из любого тестового кошелька Zcash:\n{link}\n\n"
+                "Местами ИИ управляет внешний сервис, он видит карты своих мест.",
+    "ai_paid": "Оплата пришла в тестнете Zcash. Пустые места займут ИИ-игроки.",
+}
+
+TEXTS = {"en": EN, "ru": RU}
+
+
+def say(lang, key, **values):
+    return TEXTS[lang][key].format(**values)
+
+
+def event(lang, key, data, names=None):
+    """Turns a Host event into text. `names` maps seats to people."""
+    data = dict(data)
+
+    def who(seat):
+        label = say(lang, "seat", seat=seat)
+        return f"{label} ({names[seat]})" if names else label
+
+    if key == "opened":
+        key = "night" if data["phase"][0] == "N" else "day"
+        data["n"] = data["phase"][1:]
+        data["alive"] = ", ".join(map(who, data["alive"])) if names else data["alive"]
+    elif key == "committed":
+        data["keys"] = "\n".join(f"{who(s)}: {k[:8]}" for s, k in data["keys"].items())
+    elif key in ("night_over", "day_over"):
+        kind = "killed" if key == "night_over" else "voted"
+        key = kind if data["out"] else f"nobody_{kind}"
+        data["who"] = who(data["out"]) if data["out"] else None
+    elif key == "last_call":
+        data["count"], data["total"] = len(data["sent"]), len(data["sent"]) + len(data["missing"])
+    elif key in ("claim", "speech"):
+        data["who"] = who(data["seat"])
+    elif key == "over":
+        data["winner"] = say(lang, data["result"])
+    return say(lang, key, **data)

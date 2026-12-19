@@ -1,0 +1,331 @@
+"""Telegram is only the table talk. Roles and ballots travel through Zcash memos.
+
+The bot announces public facts in a group and takes /join in private. It never
+accepts a vote, and names the roles only after the viewing key is public.
+"""
+import http.client
+import json
+import os
+import pathlib
+import random
+import re
+import secrets
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from . import ed25519, rules, verify, wallets
+from .bots import Bot
+from .chain import ChainError
+from .cli import play
+from .host import Host
+from .overpay import AiBot, Overpay
+from .texts import event, say
+
+
+AI_PRICE = 0.005  # TAZ per game
+
+
+class Api:
+    def __init__(self, token):
+        self.base = f"https://api.telegram.org/bot{token}/"
+
+    def __call__(self, method, _timeout=30, **fields):
+        request = urllib.request.Request(self.base + method, json.dumps(fields).encode(),
+                                         {"Content-Type": "application/json"})
+        return self._read(request, method, _timeout)
+
+    def file(self, chat, path, caption):
+        mark = secrets.token_hex(16)
+        parts = [f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+                 for k, v in (("chat_id", chat), ("caption", caption))]
+        parts += [f'--{mark}\r\nContent-Disposition: form-data; name="document"; '
+                  f'filename="{path.name}"\r\nContent-Type: application/json\r\n\r\n'.encode(),
+                  path.read_bytes(), f"\r\n--{mark}--\r\n".encode()]
+        request = urllib.request.Request(self.base + "sendDocument", b"".join(parts),
+                                         {"Content-Type": f"multipart/form-data; boundary={mark}"})
+        return self._read(request, "sendDocument", 60)
+
+    @staticmethod
+    def _read(request, method, timeout):
+        # Never let the URL into an error message: it contains the bot token.
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as answer:
+                return json.load(answer)["result"]
+        except urllib.error.HTTPError as error:
+            problem = ChainError(f"Telegram {method}: HTTP {error.code}")
+            try:
+                problem.wait = int(json.loads(error.read())["parameters"]["retry_after"])
+            except (OSError, ValueError, KeyError, TypeError):
+                problem.wait = 2 if error.code >= 500 else None  # other refusals won't change
+            raise problem from None
+        except (OSError, ValueError, http.client.HTTPException):
+            raise ChainError(f"Telegram {method}: no connection") from None
+
+
+class Table:
+    """One table at a time. `new_game()` returns a fresh host wallet, `bank` plays the bots."""
+
+    def __init__(self, api, username, bank, new_game, page, window, folder, overpay=None,
+                 retire=lambda table: None, settle=0):
+        self.api, self.username, self.bank, self.new_game = api, username, bank, new_game
+        self.page, self.window, self.folder = page.rstrip("/"), window, pathlib.Path(folder)
+        self.lock = threading.Lock()
+        self.langs, self.patience, self.link = {}, 1, None
+        self.chat, self.players, self.running = None, [], None
+        self.retire, self.settle = retire, settle
+        self.overpay, self.invoice, self.paid = overpay, None, False
+
+    def send(self, chat, key, **values):
+        self.text(chat, say(self.lang(chat), key, **values))
+
+    def text(self, chat, text):
+        for attempt in range(4):
+            try:
+                return self.api("sendMessage", chat_id=chat, text=text, link_preview_options={"is_disabled": True})
+            except ChainError as error:  # losing one message must not stop a game
+                print(error, file=sys.stderr)
+                pause = getattr(error, "wait", 2)
+                if pause is None or attempt == 3:
+                    return
+                time.sleep(min(pause, 60) * self.patience)
+
+    def lang(self, chat, user=None):
+        return self.langs.get(chat) or ("ru" if (user or {}).get("language_code", "").startswith("ru") else "en")
+
+    def on_message(self, message):
+        text, chat, user = message.get("text") or "", message["chat"], message.get("from") or {}
+        if not text.startswith("/") or user.get("is_bot"):
+            return
+        words = text.split()
+        command, _, addressee = words[0][1:].partition("@")
+        if addressee and addressee.lower() != self.username.lower():
+            return
+        here, private = chat["id"], chat["type"] == "private"
+        self.langs.setdefault(here, self.lang(here, user))
+        with self.lock:
+            if command in ("start", "help"):
+                self.send(here, "help", page=f"{self.page}/play.html")
+            elif command == "lang":
+                self.langs[here] = "en" if self.langs[here] == "ru" else "ru"
+                self.send(here, "help", page=f"{self.page}/play.html")
+            elif command == "join":
+                if private:
+                    self.join(here, user, words[1:])
+                else:
+                    self.forget(here, message["message_id"])
+                    self.send(here, "private_only")
+            elif command == "link":
+                self.send(here, "vote", link=self.link) if self.link else self.send(here, "no_link")
+            elif command in ("new", "begin", "cancel", "ai"):
+                if private:
+                    self.send(here, "group_only")
+                else:
+                    getattr(self, command)(here)
+
+    def forget(self, chat, message_id):
+        try:
+            self.api("deleteMessage", chat_id=chat, message_id=message_id)
+        except ChainError:
+            pass  # the bot is not an admin here
+
+    def new(self, chat):
+        if self.running or self.chat not in (None, chat):
+            return self.send(chat, "busy")
+        if self.chat == chat:
+            return self.send(chat, "already")
+        self.chat, self.players, self.invoice, self.paid = chat, [], None, False
+        self.send(chat, "opened", bot=self.username)
+
+    def cancel(self, chat):
+        if self.chat == chat and not self.running:
+            self.chat, self.players = None, []
+            self.send(chat, "cancelled")
+
+    def ai(self, chat):
+        if self.overpay is None:
+            return self.send(chat, "ai_off")
+        if self.chat != chat or self.running:
+            return self.send(chat, "no_table")
+        if self.paid:
+            return self.send(chat, "ai_paid")
+        if self.invoice is None:  # a new address per sale tells us which table paid
+            self.invoice = 10**6 + secrets.randbelow(10**9)
+        link = f"zcash:{self.bank.address(self.invoice)}?amount={AI_PRICE}"
+        self.send(chat, "ai_offer", price=AI_PRICE, link=link)
+
+    def check_payment(self):
+        with self.lock:
+            if self.invoice is None or self.paid or self.running:
+                return
+            if self.bank.received(self.invoice) >= round(AI_PRICE * 10**8):
+                self.paid = True
+                self.send(self.chat, "ai_paid")
+
+    def join(self, chat, user, words):
+        if self.chat is None or self.running:
+            return self.send(chat, "no_table")
+        if len(words) != 2:
+            return self.send(chat, "join_usage", page=f"{self.page}/play.html")
+        others = [p for p in self.players if p["id"] != user["id"]]  # joining again replaces the key
+        if len(others) >= rules.SEATS:
+            return self.send(chat, "full")
+        address, key = words[0], words[1].lower()
+        try:
+            if not re.fullmatch(r"[0-9a-f]{64}", key) or not ed25519.valid_key(bytes.fromhex(key)):
+                raise ChainError("bad key")
+            receiver = self.bank.receiver(address)
+        except ChainError:
+            return self.send(chat, "bad_join")
+        if any(receiver == p["a"] or key == p["k"] for p in others):
+            return self.send(chat, "twice")
+        name = (user.get("first_name") or "?")[:32]
+        again = len(others) < len(self.players)
+        self.players = [*others, {"id": user["id"], "name": name, "a": receiver, "k": key}]
+        self.send(chat, "joined", name=name)
+        if again:
+            return
+        self.send(self.chat, "seated", name=name, count=len(self.players), seats=rules.SEATS)
+
+    def begin(self, chat):
+        if self.chat != chat:
+            return self.send(chat, "no_table")
+        if self.running:
+            return self.send(chat, "busy")
+        self.send(chat, "starting")
+        self.running = threading.Thread(target=self.run, args=(chat, list(self.players), self.paid), daemon=True)
+        self.running.start()
+
+    def run(self, chat, people, smart=False):
+        lang, table, kept = self.lang(chat), None, None
+        self.folder.mkdir(exist_ok=True)
+
+        def keep(state):
+            """The secret that proves the host honest must survive a crash."""
+            nonlocal kept
+            kept = self.folder / f"open-{state['game']}.json"
+            with os.fdopen(os.open(kept, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                json.dump({"chat": chat, "wallet": getattr(table, "name", None), "reveal": state}, f)
+
+        if smart:
+            self.overpay.spent = 0
+        try:
+            table = self.new_game()
+            seats = list(range(1, rules.SEATS + 1))
+            random.SystemRandom().shuffle(seats)
+            live = dict(zip(seats, people))
+            seed = secrets.token_hex(16)  # scripted keys must not be guessable from the source
+            bots = [AiBot(self.bank, s, seed, self.overpay, lang) if smart else Bot(self.bank, s, seed)
+                    for s in sorted(seats) if s not in live]
+            label = "ai_name" if smart else "bot_name"
+            entries = {b.seat: b.entry for b in bots} | {s: {"a": p["a"], "k": p["k"]} for s, p in live.items()}
+            names = {s: live[s]["name"] if s in live else say(lang, label, seat=s) for s in sorted(seats)}
+            self.send(chat, "seats", list="\n".join(f"{s}. {n}" for s, n in names.items()))
+
+            def announce(key, **data):
+                self.text(chat, event(lang, key, data, names))
+                if key == "opened" and any(s in live for s in data["alive"]):
+                    alive = ",".join(map(str, data["alive"]))
+                    nicks = ",".join(urllib.parse.quote(names[s], safe="") for s in sorted(names))
+                    self.link = f"{self.page}/play.html#g={host.game}&p={data['phase']}&a={alive}&h={host.key}&n={nicks}"
+                    self.send(chat, "vote", link=self.link)
+                if key == "last_call":  # in private: only that a ballot came, never what it says
+                    for s in (s for s in data["sent"] + data["missing"] if s in live):
+                        self.send(live[s]["id"], "ballot_in" if s in data["sent"] else "ballot_missing",
+                                  phase=data["phase"], blocks=data["blocks"], link=self.link)
+
+            host = Host(table, [entries[s] for s in sorted(seats)], announce, window=self.window, delay=8,
+                        settle=self.settle, keep=keep)
+            reveal = play(host, bots, announce)
+            data = {"network": "testnet", **verify.transcript(table, reveal)}
+            path = self.folder / f"game-{host.game}.json"
+            path.write_text(json.dumps(data, indent=1))
+            checks, _ = verify.verify(data)
+            bad = next((c["name"] for c in checks if not c["ok"]), None)
+            if not bad:  # the game is over and its key is public, so this is no longer a secret
+                self.send(chat, "roles", list="\n".join(
+                    f"{s}. {names[s]}: {say(lang, 'as_' + role)}" for s, role in verify.roles_of(data).items()))
+            self.send(chat, "audit_failed" if bad else "passed", name=bad, count=len(checks))
+            self.publish(chat, path)
+            kept.unlink()
+            try:
+                self.retire(table)
+            except ChainError as error:  # only leftover test coins are at stake
+                print(error, file=sys.stderr)
+        except Exception as error:  # report it and free the table, whatever went wrong
+            traceback.print_exc()
+            self.send(chat, "failed", error=error if isinstance(error, ChainError) else type(error).__name__)
+            if kept and kept.exists():
+                self.open_books(kept, table)
+        finally:
+            with self.lock:
+                self.chat, self.players, self.running, self.link = None, [], None, None
+
+    def publish(self, chat, path):
+        for attempt in range(3):
+            try:
+                return self.api.file(chat, path, say(self.lang(chat), "audit", page=f"{self.page}/audit.html"))
+            except ChainError as error:
+                print(error, file=sys.stderr)
+                time.sleep(2 * self.patience)
+
+    def open_books(self, kept, table=None):
+        """A stopped game is opened too. Otherwise a host could crash its way out of an audit."""
+        state = json.loads(kept.read_text())
+        chat, data = state["chat"], {"network": "testnet", "reveal": state["reveal"], "unfinished": True}
+        try:
+            name = state["wallet"]
+            data["reveal"]["ufvk"] = table.viewing_key() if table else wallets.viewing_key(name)
+            if table:
+                data = {"network": "testnet", "unfinished": True, **verify.transcript(table, data["reveal"])}
+        except ChainError as error:  # the secret alone still proves which promise was made
+            print(error, file=sys.stderr)
+        path = self.folder / f"game-{state['reveal']['game']}.json"
+        path.write_text(json.dumps(data, indent=1))
+        self.send(chat, "stopped")
+        self.publish(chat, path)
+        kept.unlink()
+
+    def open_old_books(self):
+        for kept in sorted(self.folder.glob("open-*.json")):
+            self.open_books(kept)
+
+
+def read_secret(key, path=".env"):
+    token = os.environ.get(key)
+    if not token and os.path.exists(path):
+        for line in pathlib.Path(path).read_text().splitlines():
+            name, _, value = line.partition("=")
+            if name.strip() == key:
+                token = value.strip().strip("\"'")
+    return token or None
+
+
+def serve(page, window):
+    token, key = read_secret("TELEGRAM_BOT_TOKEN"), read_secret("OVERPAY_TOKEN")
+    if not token:
+        raise ChainError("put TELEGRAM_BOT_TOKEN=... in the .env file (get a token from @BotFather)")
+    api = Api(token)
+    me = api("getMe")
+    bank = wallets.start(wallets.BANK)
+    table = Table(api, me["username"], bank, lambda: wallets.new_game(bank), page, window, "games",
+                  Overpay(key) if key else None, lambda used: wallets.retire(used, bank), settle=2)
+    table.open_old_books()
+    print(f"@{me['username']} is running. Press Ctrl+C to stop.")
+    offset = 0
+    while True:
+        try:
+            for update in api("getUpdates", 70, offset=offset, timeout=10, allowed_updates=["message"]):
+                offset = update["update_id"] + 1
+                if "message" in update:
+                    table.on_message(update["message"])
+            table.check_payment()
+        except KeyboardInterrupt:
+            return 0
+        except Exception as error:  # a broken update or network must not take the host down mid-game
+            print(type(error).__name__, error if isinstance(error, ChainError) else "", file=sys.stderr)
+            time.sleep(3)
