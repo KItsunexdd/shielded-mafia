@@ -10,20 +10,21 @@
   const random = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 
   const tally = votes => votes.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map());
-  // Moves as few votes as needed to make `seat` the one with the most.
+  // Moves votes until `seat` has the most. At least two: one wrong vote would look like the mafia's lie.
   function frame(real, seat) {
     const counts = new Map(real); let moved = 0;
     for (;;) {
       const [top, n] = [...counts].filter(([s]) => s !== seat).sort((a, b) => b[1] - a[1])[0] || [0, 0];
-      if ((counts.get(seat) || 0) > n) return { seat, moved, counts: new Map([...counts].filter(([, c]) => c)) };
+      if (moved > 1 && (counts.get(seat) || 0) > n) return { seat, moved, counts: new Map([...counts].filter(([, c]) => c)) };
       counts.set(top, n - 1); counts.set(seat, (counts.get(seat) || 0) + 1); moved++;
     }
   }
 
   class Game {
     // cheat: null for an honest host, one of CHEATS, or "any"
-    constructor({ cheat = null, favourite = null } = {}) {
-      Object.assign(this, { cheat, favourite, tip: 100, pending: [], records: [], hashes: {},
+    // want: the role the human asked for at the practice table, if any
+    constructor({ cheat = null, want = null } = {}) {
+      Object.assign(this, { cheat, want, favourite: 1 + Math.floor(Math.random() * SEATS), tip: 100, pending: [], records: [], hashes: {},
         secret: random(32), alive: new Set(), last: null, traffic: [], tricked: null });
     }
 
@@ -71,11 +72,18 @@
       this.blockHash = this.hashes[block];
       this.seed = await M.gameSeed(this.secret, this.blockHash, this.id, roster);
       this.roles = await M.deal(this.seed);
+      this.sit();
       if (this.cheat === "any") // what a detective is told, only a detective can doubt
         this.cheat = this.roles[this.favourite] === "detective" && Math.random() < 0.6 ? "check" : Math.random() < 0.5 ? "role" : "vote";
-      if (this.cheat === "role") await this.breakPromise();
+      if (this.cheat === "role") { await this.breakPromise(); this.sit(); }
       await this.tellEach("R", s => ({ s, role: this.roles[s], k: this.keys[s].public.slice(0, 32), b: this.ballots[s] }));
       this.order = M.phases();
+    }
+
+    // The human takes a seat that was dealt the card they wanted. The deal itself stays untouched.
+    sit() {
+      const seats = Object.keys(this.roles).map(Number).filter(s => this.roles[s] === this.want);
+      if (seats.length) this.favourite = seats[Math.floor(Math.random() * seats.length)];
     }
 
     // The block is known now, so the host tries new secrets until the mafia card moves.
@@ -125,7 +133,7 @@
         if (this.cheat === "vote" && !this.tricked) { // announce somebody the table did not choose
           const fakes = [...this.alive].filter(s => s !== out && s !== this.favourite && this.roles[s] !== "mafia")
             .map(s => frame(counts, s)).sort((a, b) => a.moved - b.moved);
-          const fake = fakes.find(f => f.moved > 1) || fakes[0]; // one wrong vote would look like the mafia's lie
+          const fake = fakes[0];
           this.story = { real: out, said: fake.seat, phase: this.phase };
           out = fake.seat; counts = fake.counts;
           this.tricked = "vote";
@@ -225,6 +233,20 @@
       return this.rng() < 0.45 ? { by: s, about: accuser, mafia: true, checked: false, why: { reason: "whyAccused" } } : null;
     }
 
+    // One round of talk. Yields [seat, claim, line if silent]; whoever is called the mafia by a detective answers at once.
+    *talk(seats) {
+      const left = [...seats].sort(() => this.rng() - 0.5);
+      while (left.length) {
+        const s = left.shift(), claim = this.speak(s);
+        yield [s, claim];
+        if (claim?.mafia && claim.checked && claim.about !== this.human && seats.includes(claim.about)) {
+          const waiting = left.indexOf(claim.about);
+          if (waiting >= 0) left.splice(waiting, 1);
+          yield [claim.about, this.reply(claim.about, s), "denies"];
+        }
+      }
+    }
+
     day(s) {
       const found = this.others(s).find(x => this.known[s][x] === true);
       return found || this.suspect(s);
@@ -267,7 +289,7 @@
     const table = new Table(game);
     while (!game.result) {
       const phase = await game.open(), night = phase[0] === "N";
-      if (!night) for (const s of table.living) { const c = table.speak(s); if (c) table.hear(c); }
+      if (!night) for (const [, claim] of table.talk(table.living)) if (claim) table.hear(claim);
       const votes = {};
       for (const s of table.living) await game.vote(s, votes[s] = night ? table.night(s) : table.day(s));
       const { out, answers, counts, result } = await game.close();

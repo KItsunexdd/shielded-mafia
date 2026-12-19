@@ -62,6 +62,17 @@ h2{font:600 24px/1.25 ui-serif,Georgia,serif;margin:0 0 10px}
 .ask dl{margin:0 0 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}.ask dt{color:var(--soft)}.ask dd{margin:0;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .short{display:none}#sound[aria-pressed=false] .short{opacity:.45;text-decoration:line-through}
 details summary{cursor:pointer;font-weight:600;min-height:44px;padding:10px 0}details[open]{margin-bottom:10px}
+.act p.after{margin:10px 0 0}
+.cards{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px;font-size:15px;color:var(--soft)}
+.cards button{font-size:14.5px;min-height:38px;padding:7px 12px}.cards button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.ledger{border-collapse:collapse;width:100%;max-width:560px;margin:0 0 12px;font-size:15.5px}
+.ledger th{text-align:left;font-weight:600;font-size:14px;color:var(--soft);padding:4px 12px 6px 0}
+.ledger td{padding:6px 12px 6px 0;border-top:1px solid var(--line);font-weight:600}
+.pips{letter-spacing:3px;white-space:nowrap}.pips small{letter-spacing:0;margin-left:5px;color:var(--soft);font-weight:400}
+.host-count{color:var(--gold)}.voice-count{color:var(--ink)}
+.evidence section{border-top:1px solid var(--line);padding-top:12px;margin-bottom:14px}
+.evidence h3{margin:0 0 8px;font-size:16.5px}.evidence p{margin:0 0 6px}
+.ask p.hunch{margin:0 0 4px;color:var(--ink)}
 .checks{list-style:none;margin:14px 0;padding:0;columns:2;column-gap:26px;font-size:14.5px}
 .checks li{break-inside:avoid;padding:3px 0 3px 24px;position:relative}
 .checks li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:700}
