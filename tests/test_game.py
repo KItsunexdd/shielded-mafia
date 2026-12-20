@@ -768,14 +768,15 @@ class BrowserAudit(unittest.TestCase):
         shown = (ROOT / "web/real.js").read_text()  # the site must show these same games
         shown = json.loads(shown[shown.index("{"):].rstrip().rstrip(";"))
         files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table", "lied": "crooked-host", "long": "long-game"}
+        told = {"lied": "D1"}
         self.assertEqual(set(shown), set(files))
         for name, file in files.items():
             with self.subTest(file):
                 data = json.loads((ROOT / f"examples/{file}.json").read_text())
                 self.assertEqual(data["network"], "testnet")
                 self.assertEqual(shown[name], data)
-                if name == "lied":  # one published host lied on a real chain, and must be caught
-                    self.assertIn("D1: the announced result matches the signed ballots", failures(data))
+                if name in told:  # these hosts lied on a real chain, and must be caught
+                    self.assertIn(f"{told[name]}: the announced result matches the signed ballots", failures(data))
                 else:
                     self.assertEqual(failures(data), [])
 

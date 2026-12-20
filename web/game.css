@@ -349,6 +349,42 @@ body:has(#intro:not([hidden])) #sky::after {
 .cast svg:nth-child(6) {
   flex-basis: 166px;
 }
+/* with WebGL the same people stand around the table in depth, and the flat drawings only keep their place */
+.theatre {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.theatre.on {
+  opacity: 1;
+}
+#intro,
+#game,
+.catch {
+  position: relative;
+}
+.deep .cast,
+.deep .figure {
+  opacity: 0;
+}
+.deep .plate,
+.deep .notes {
+  background: none;
+  box-shadow: none;
+  border-color: transparent;
+}
+.deep .plate::before,
+.deep .notes::before {
+  display: none;
+}
+.deep .table {
+  background: none;
+  border-color: transparent !important;
+}
 .table {
   background: var(--red);
   color: var(--paper);
@@ -362,7 +398,7 @@ body:has(#intro:not([hidden])) #sky::after {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 16px 40px;
   align-items: center;
-  padding-top: 22px;
+  padding-top: 96px;
   padding-bottom: 26px;
 }
 .welcome p {

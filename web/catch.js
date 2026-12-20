@@ -376,6 +376,7 @@ if (typeof document !== "undefined") {
         if (s.answer) notes.append(el("small", t(s.audit.roles[seat]), "role-" + s.audit.roles[seat]));
         if (gone || fell) notes.append(el("small", t("out")));
         if (gone || fell) b.classList.add("out");
+        b.dataset.n = seat - 1;
         b.append(talk, figure, plate, notes);
         b.disabled = !(day && !gone && !open && left() > 0);
         if (!b.disabled) {
@@ -576,4 +577,10 @@ if (typeof document !== "undefined") {
     draw();
   };
   open();
+  Theatre.room(
+    $("room"),
+    $("seats"),
+    document.querySelector(".table"),
+    matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 }

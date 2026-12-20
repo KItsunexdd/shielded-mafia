@@ -626,7 +626,7 @@ function drawChain() {
 function post(s) {
   const from = $("seats").children[s - 1],
     to = $("chain").getBoundingClientRect();
-  if (calm || quick || fast || !from?.animate) return;
+  if (calm || quick || fast || !from?.animate || theRoom?.send(s - 1)) return;
   const a = from.getBoundingClientRect(),
     letter = picture(ENVELOPE, "letter"),
     x = a.left + a.width / 2 - 22,
@@ -663,6 +663,7 @@ function drawSeats(choose) {
             (cls ? notes : bubble).append(el(cls ? "small" : "span", t(key, fill(v)), cls || ""));
           if (bubble.childNodes.length) talk.append(bubble);
         }
+        b.dataset.n = names[s];
         plate.append(el("b", name(s)));
         if (s === me) {
           b.classList.add("me");
@@ -1581,6 +1582,8 @@ $("crooked").onclick = () => begin(true);
 $("be").onclick = () => begin("host");
 $("hostface").innerHTML = hostFace;
 $("art").innerHTML = face(0) + face(1) + face(3) + hostFace + face(2) + face(4) + face(5);
+Theatre.poster($("theatre"), $("art"), document.querySelector("#intro .table"), calm);
+const theRoom = Theatre.room($("room"), $("seats"), document.querySelector("#game .table"), calm);
 $("pic1").innerHTML = hostFace;
 $("pic2").innerHTML = ENVELOPE;
 $("pic3").innerHTML = [0, 1, 2, 3, 4, 5].map(mini).join("");

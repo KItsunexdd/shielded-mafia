@@ -60,6 +60,7 @@
 | You can judge a real game | The practice table is simulated, and the audit page gives the answer at once. Between them was a hole: nobody could play with a real game. Now you hear a testnet game as its table did, open four of the signed ballots, and commit to an answer before the books open. The words of scripted players are not on the chain, so the page shows only what is: announcements and signed ballots |
 | A table for one votes in 12 blocks, not 20 | Nobody else needs the time, and a first visitor waits five minutes instead of eight |
 | No betting | Out of scope and against the event rules |
+| A paper theatre in plain WebGL (`web/stage.js`, no library) | Depth makes the table feel like a room, and sealed ballots visibly go into one block. Without WebGL 2, or on a phone during the game, the flat drawings stay |
 
 ## Three bugs only a real run could show
 
