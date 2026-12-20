@@ -78,7 +78,8 @@ const TEXT = {
     open: "Open in wallet",
     copyLink: "Copy link",
     scan: "Wallet on another device? Scan the code with it.",
-    sendText: "Send before the phase closes. Changed your mind? Choose again and send again: the newest choice counts. If the wallet says it has no coins, wait a minute until the first payment is in a block.",
+    sendText:
+      "Send before the phase closes. Changed your mind? Choose again and send again: the newest choice counts. If the wallet says it has no coins, wait a minute until the first payment is in a block.",
     wait: "Open the link the bot sends for this phase, or paste the newest memo from your wallet.",
     wrongGame: "The bot's link is for another game.",
     dead: "You are out of the game. Dead players can't vote.",
@@ -161,7 +162,8 @@ const TEXT = {
     open: "Открыть в кошельке",
     copyLink: "Скопировать ссылку",
     scan: "Кошелёк на другом устройстве? Отсканируй код.",
-    sendText: "Отправь до конца фазы. Если решишь иначе, выбери и отправь ещё раз: считается самый новый выбор. Если кошелёк пишет, что монет нет, подожди минуту, пока первый перевод попадёт в блок.",
+    sendText:
+      "Отправь до конца фазы. Если решишь иначе, выбери и отправь ещё раз: считается самый новый выбор. Если кошелёк пишет, что монет нет, подожди минуту, пока первый перевод попадёт в блок.",
     wait: "Открой ссылку, которую бот пришлёт для этой фазы, или вставь самое новое письмо из кошелька.",
     wrongGame: "Ссылка бота от другой игры.",
     dead: "Ты выбыл из игры. Мёртвые не голосуют.",
@@ -247,6 +249,7 @@ async function draw() {
       return li;
     }),
   );
+  if (table) document.documentElement.dataset.time = table.phase[0] === "D" ? "day" : "night";
   const ready = mine && !doubt && table.alive.includes(role.s); // never ask for a vote that a warning is about
   $("hint").textContent = !table
     ? ""

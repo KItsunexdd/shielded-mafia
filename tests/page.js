@@ -47,7 +47,7 @@ function open(language, store, hash) {
         delete store[k];
       },
     },
-    document: { documentElement: {}, getElementById: id => all[id], querySelectorAll: () => [], createElement: make },
+    document: { documentElement: { dataset: {} }, getElementById: id => all[id], querySelectorAll: () => [], createElement: make },
   });
   for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(web, f), "utf8"), page);
   return all;

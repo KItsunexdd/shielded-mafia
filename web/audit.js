@@ -257,7 +257,9 @@ const row = (...cells) => {
 };
 const phaseName = p => t(p[0] === "N" ? "night" : "day", { n: p.slice(1) });
 function verdict(cls, title, ...lines) {
-  $("verdict").className = "ask " + cls;
+  $("court").className = "court " + cls;
+  $("judged").classList.toggle("talking", cls === "bad");
+  $("verdict").className = cls;
   $("verdict").replaceChildren(el("strong", title), ...lines.filter(Boolean).map(x => el("p", x)));
 }
 
@@ -269,23 +271,25 @@ function drawStep() {
     : t("deal0");
   $("prev").disabled = step === 0;
   $("nextStep").disabled = step === r.timeline.length;
+  $("wall").dataset.time = now?.phase[0] === "D" ? "day" : "night";
   $("seats").replaceChildren(
     ...Object.entries(r.roles).map(([seat, role]) => {
       const s = Number(seat),
-        gone = r.timeline.findIndex(x => x.out === s) + 1,
-        box = el("div");
-      box.innerHTML = face(s - 1); // static drawing from faces.js
-      if (gone && gone < step) box.className = "out";
-      if (gone && gone === step) box.className = "fell";
-      const vote = now && now.acts[s];
-      box.append(
-        el("b", t(role), "role-" + role),
-        el("small", t("seat", { s })),
-        el(
-          "small",
-          gone && gone < step ? t("out") : vote === undefined ? "" : vote ? "→ " + t("seat", { s: vote }) : t("blank"),
-        ),
-      );
+        left = r.timeline.findIndex(x => x.out === s) + 1,
+        gone = left && left < step,
+        vote = now && now.acts[s],
+        box = el("div", "", "seat" + (gone ? " out" : left && left === step ? " fell" : "")),
+        talk = el("span", "", "talkbox"),
+        figure = el("span", "", "figure"),
+        plate = el("span", "", "plate"),
+        notes = el("span", "", "notes");
+      if (!gone && vote !== undefined)
+        talk.append(el("span", vote ? "→ " + t("seat", { s: vote }) : t("blank"), "bubble"));
+      figure.innerHTML = gone ? CHAIR : face(s - 1); // static drawings from faces.js
+      plate.append(el("b", t("seat", { s })));
+      notes.append(el("small", t(role), "role-" + role));
+      if (gone) notes.append(el("small", t("out")));
+      box.append(talk, figure, plate, notes);
       return box;
     }),
   );
@@ -343,7 +347,6 @@ async function show() {
     $(k).hidden = typeof REAL_GAMES === "undefined";
     $(k).setAttribute("aria-pressed", String(own === k));
   }
-  for (const k in FILES) $(k).className = k === (own || "latest") ? "main" : "";
   $("cmd").textContent = `python3 -m shielded_mafia audit ${FILES[own] ? `examples/${FILES[own]}.json` : "game.json"}`;
   if (!current) {
     $("result").hidden = $("cheat").hidden = true;
@@ -470,6 +473,7 @@ const load = (data, fake = false, ours = false) => {
   step = 0;
   return show();
 };
+$("judged").innerHTML = hostFace;
 $("rebuild").onclick = async () => {
   // the file is used only for the key, the first block and the host's opened secret
   const job = (scan = {}),
@@ -477,6 +481,7 @@ $("rebuild").onclick = async () => {
   $("rebuild").hidden = true;
   $("scan").textContent = t("scanStart");
   $("verdict").classList.add("stale"); // so far it only repeats the file
+  $("court").scrollIntoView({ block: "nearest" });
   try {
     const data = await Chain.rebuild(wanted.reveal, p => {
       if (scan === job) $("scan").textContent = t("scanning", p);

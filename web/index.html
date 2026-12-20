@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
 <meta name="description" content="Mafia where the host is a suspect too. Roles and votes travel in shielded Zcash memos, so the host can be checked after the game.">
 <meta property="og:title" content="Shielded Mafia: the host is a suspect too">
 <meta property="og:description" content="Find the mafia, then catch the host. Roles and votes travel in shielded Zcash memos, so a lie leaves proof.">
 <meta property="og:image" content="https://kitsunexdd.github.io/shielded-mafia/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <title>Shielded Mafia</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312131c'/%3E%3Cpath d='M4 17h24v3H4zM9 17l2-9h10l2 9z' fill='%23f2bb45'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c92a1a'/%3E%3Cpath d='M4 17h24v3H4zM9 17l2-9h10l2 9z' fill='%23fff8ee'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="game.css?v=14">
 </head>
 <body>
-<div class="wrap">
-<header>
+<div id="sky" aria-hidden="true"></div>
+<header class="wrap">
   <a class="mark" href="index.html">Shielded Mafia</a>
   <a href="audit.html#lied-chain" id="real"></a>
   <button id="sound"></button>
@@ -23,44 +23,46 @@
 </header>
 <main>
 <div id="intro">
-  <div class="hero">
-    <div>
-      <h1 data-t="title"></h1>
-      <p data-t="lead"></p>
-      <div class="row"><button class="main" id="start" data-t="start"></button><button id="crooked" data-t="crooked"></button></div>
+  <div class="wrap poster"><h1 data-t="title"></h1><p data-t="lead"></p></div>
+  <div class="cast" id="art" aria-hidden="true"></div>
+  <div class="table">
+    <div class="wrap welcome">
+      <div class="row"><button class="main big" id="start" data-t="start"></button><button class="big" id="crooked" data-t="crooked"></button></div>
       <div class="cards" id="card" role="group"></div>
       <p class="fine" data-t="practice"></p>
-      <p class="fine"><a href="play.html" data-t="friends"></a></p>
       <p class="score" id="score" hidden></p>
     </div>
-    <div id="art" aria-hidden="true"></div>
   </div>
-  <div class="how">
-    <div><h2 data-t="how1"></h2><p data-t="how1text"></p></div>
-    <div><h2 data-t="how2"></h2><p data-t="how2text"></p></div>
-    <div><h2 data-t="how3"></h2><p data-t="how3text"></p></div>
+  <div class="floor">
+    <div class="wrap how">
+      <div><span class="pic" id="pic1" aria-hidden="true"></span><h2 data-t="how1"></h2><p data-t="how1text"></p></div>
+      <div><span class="pic" id="pic2" aria-hidden="true"></span><h2 data-t="how2"></h2><p data-t="how2text"></p></div>
+      <div><span class="pic" id="pic3" aria-hidden="true"></span><h2 data-t="how3"></h2><p data-t="how3text"></p></div>
+      <p class="friends"><a href="play.html" data-t="friends"></a></p>
+    </div>
   </div>
 </div>
 <div id="game" hidden>
-  <div class="stage">
-    <div>
-      <div class="host"><span id="hostface" aria-hidden="true"></span><p id="says" aria-live="polite"></p></div>
-      <div class="seats" id="seats"></div>
-      <div class="act" id="act" aria-live="polite"></div>
-    </div>
-    <div class="side">
+  <div class="wrap host">
+    <span id="hostface" aria-hidden="true"></span>
+    <div><h1 id="phase"></h1><p id="says" aria-live="polite"></p></div>
+    <ol id="steps"></ol>
+  </div>
+  <div class="wrap seats" id="seats"></div>
+  <div class="table"><div class="wrap act" id="act" aria-live="polite"></div></div>
+  <div class="floor">
+    <div class="wrap below">
+      <section><h2 data-t="chainTitle"></h2><ul id="chain"></ul><p data-t="chainText"></p></section>
       <section><h2 data-t="logTitle"></h2><ul id="log" aria-live="polite"></ul></section>
-      <section><h2 data-t="chainTitle"></h2><p data-t="chainText"></p><ul id="chain"></ul></section>
     </div>
   </div>
 </div>
 </main>
-</div>
-<script src="verify.js?v=12"></script>
-<script src="play.js?v=12"></script>
-<script src="checks.js?v=12"></script>
-<script src="faces.js?v=12"></script>
-<script src="engine.js?v=12"></script>
-<script src="game.js?v=12"></script>
+<script src="verify.js?v=14"></script>
+<script src="play.js?v=14"></script>
+<script src="checks.js?v=14"></script>
+<script src="faces.js?v=14"></script>
+<script src="engine.js?v=14"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

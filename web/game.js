@@ -27,7 +27,7 @@ const T = {
     logTitle: "At the table",
     chainTitle: "What outsiders see",
     chainText:
-      "On Zcash, each dot would be a shielded transaction: no sender, no amount, no memo. This table only simulates them.",
+      "Every envelope is one shielded transaction: no sender, no amount, no memo. Here the network is simulated, on Zcash it is real.",
     names: ["Ada", "Boris", "Clara", "Dan", "Emir"],
     me: "You",
     meToo: "you",
@@ -51,6 +51,9 @@ const T = {
     mafia: "mafia",
     detective: "detective",
     citizen: "citizen",
+    stage: { P: "The promise", N: "Night {n}", D: "Day {n}", B: "The books", end: "Open books" },
+    sleep: "Everyone, close your eyes.",
+    wake: "Somebody here is lying.",
     night: "Night {n}. Everyone, close your eyes.",
     day: "Day {n}. Somebody here is lying.",
     act: {
@@ -106,7 +109,7 @@ const T = {
     mineNone: "your vote: nobody",
     counts: "The host counted: {counts}.",
     compare:
-      "Do the columns match? If one vote sits in another row, the mafia lied about its own vote. If two or more do, the host lied about the count.",
+      "Do both columns agree? One vote in the wrong row: the mafia lied about its vote. Two or more: the host lied about the count.",
     target: "Against",
     byHost: "The host counted",
     byVoices: "The players say",
@@ -200,7 +203,7 @@ const T = {
     logTitle: "За столом",
     chainTitle: "Что видят посторонние",
     chainText:
-      "В Zcash каждая точка была бы защищённой транзакцией: ни отправителя, ни суммы, ни сообщения. За этим столом сеть имитируется.",
+      "Каждый конверт это одна защищённая транзакция: ни отправителя, ни суммы, ни сообщения. Здесь сеть имитируется, в Zcash она настоящая.",
     names: ["Ада", "Борис", "Клара", "Дан", "Эмир"],
     me: "Ты",
     meToo: "ты",
@@ -226,6 +229,9 @@ const T = {
     mafia: "мафия",
     detective: "комиссар",
     citizen: "мирный",
+    stage: { P: "Обещание", N: "Ночь {n}", D: "День {n}", B: "Открытые книги", end: "Открытые книги" },
+    sleep: "Все закрывают глаза.",
+    wake: "Кто-то за столом врёт.",
     night: "Ночь {n}. Все закрывают глаза.",
     day: "День {n}. Кто-то за столом врёт.",
     act: {
@@ -283,7 +289,7 @@ const T = {
     mineNone: "твой голос: никто",
     counts: "Ведущий насчитал: {counts}.",
     compare:
-      "Столбцы сходятся? Если один голос стоит в другой строке, мафия соврала о своём голосе. Если два или больше, ведущий соврал о счёте.",
+      "Столбцы сходятся? Один голос не в той строке: мафия соврала о своём голосе. Два или больше: ведущий соврал о счёте.",
     target: "Против",
     byHost: "Насчитал ведущий",
     byVoices: "Говорят игроки",
@@ -428,7 +434,9 @@ let g,
   days,
   hunches,
   told,
-  today;
+  today,
+  stages = [],
+  shownBlocks = 0;
 let planned = false,
   wanted = "any"; // the card the player asked for on the first screen
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -449,9 +457,35 @@ const fill = v =>
   );
 const who = seat => ({ seat });
 
+// the drawings are static strings from faces.js, never outside text
+const picture = (html, cls = "") => {
+  const e = el("span", "", cls);
+  e.innerHTML = html;
+  return e;
+};
+const stageName = x => t("stage." + x[0], { n: x.slice(1) });
+function drawSteps() {
+  const now = stages.at(-1);
+  $("phase").textContent = now ? stageName(now) : "";
+  $("steps").replaceChildren(
+    ...[...stages, ...(now === "B" ? [] : ["end"])].map(x => {
+      const li = el("li", x === "end" ? t("stage.end") : stageName(x), x[0]);
+      if (x === now) li.setAttribute("aria-current", "step");
+      return li;
+    }),
+  );
+}
+function stage(x) {
+  stages.push(x);
+  drawSteps();
+  if (!quick) scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+}
 function say(key, v) {
   hostSays = [key, v];
   $("says").textContent = t(key, fill(v));
+  $("hostface").classList.add("talking");
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => $("hostface").classList.remove("talking"), 900);
 }
 function log(speaker, key, v, big) {
   logs.push({ speaker, lines: [[key, v]], big });
@@ -459,24 +493,50 @@ function log(speaker, key, v, big) {
 }
 function drawLog() {
   $("log").replaceChildren(
-    ...logs.map(l =>
-      el(
-        "li",
-        (l.speaker ? name(l.speaker) + ": " : "") + l.lines.map(([k, v]) => t(k, fill(v))).join(" "),
-        l.big ? "big" : "",
-      ),
-    ),
+    ...logs.map(l => {
+      const li = el("li", "", l.big ? "big" : "");
+      if (l.speaker) li.append(picture(mini(names[l.speaker])), el("b", name(l.speaker) + ": "));
+      li.append(l.lines.map(([k, v]) => t(k, fill(v))).join(" "));
+      return li;
+    }),
   );
   $("log").scrollTop = $("log").scrollHeight;
 }
 function drawChain() {
+  const blocks = g.traffic.slice(-9);
   $("chain").replaceChildren(
-    ...g.traffic.slice(-9).map(b => {
-      const li = el("li");
-      li.append(el("span", t("block", { n: b.height })), el("span", "●".repeat(b.count)));
+    ...blocks.map(b => {
+      const li = el("li", "", b.height > shownBlocks ? "new" : "");
+      const pile = picture(ENVELOPE.repeat(Math.min(b.count, 7)), "pile");
+      li.append(el("b", t("block", { n: b.height })), pile, el("small", "×" + b.count));
       return li;
     }),
   );
+  shownBlocks = Math.max(shownBlocks, ...blocks.map(b => b.height));
+  $("chain").scrollLeft = $("chain").scrollWidth;
+}
+// A sealed ballot leaves the seat and flies into the next block.
+function post(s) {
+  const from = $("seats").children[s - 1],
+    to = $("chain").getBoundingClientRect();
+  if (calm || quick || fast || !from?.animate) return;
+  const a = from.getBoundingClientRect(),
+    letter = picture(ENVELOPE, "letter"),
+    x = a.left + a.width / 2 - 22,
+    y = a.top + a.height * 0.6;
+  document.body.append(letter);
+  letter.style.left = x + "px";
+  letter.style.top = y + "px";
+  const dx = Math.min(to.right - 80, to.left + $("chain").children.length * 132 + 40) - x,
+    dy = Math.min(to.top + 30, innerHeight + 30) - y;
+  letter.animate(
+    [
+      { transform: "translate(0, 0) scale(0.6)" },
+      { transform: "translate(0, -34px) rotate(-8deg) scale(1.25)", offset: 0.3 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(6deg) scale(0.75)` },
+    ],
+    { duration: 680, easing: "ease-in-out" },
+  ).onfinish = () => letter.remove();
 }
 function drawSeats(choose) {
   if (choose !== undefined) pickable = choose;
@@ -485,22 +545,30 @@ function drawSeats(choose) {
       .map(Number)
       .map(s => {
         const b = el("button", "", "seat"),
-          n = look[s] || {};
-        b.innerHTML = face(names[s]); // static drawings above, never outside text
-        b.append(el("b", name(s)));
+          n = look[s] || {},
+          gone = !g.alive.has(s),
+          talk = el("span", "", "talkbox"),
+          plate = el("span", "", "plate"),
+          notes = el("span", "", "notes");
+        if (n.lines?.length) {
+          const bubble = el("span", "", "bubble");
+          for (const [key, v, cls] of n.lines)
+            (cls ? notes : bubble).append(el(cls ? "small" : "span", t(key, fill(v)), cls || ""));
+          if (bubble.childNodes.length) talk.append(bubble);
+        }
+        plate.append(el("b", name(s)));
         if (s === me) {
           b.classList.add("me");
-          b.dataset.you = t("you");
-          if (n.known) b.append(el("small", t(n.known), "role-" + n.known));
+          if (n.known) notes.append(el("small", t(n.known), "role-" + n.known));
         }
-        if (!g.alive.has(s)) {
+        if (gone) {
           b.classList.add("out");
-          b.append(el("small", t("out")));
+          notes.prepend(el("small", t("out")));
         }
-        if (n.talk) b.classList.add("bubble");
+        if (n.talk) b.classList.add("talking");
         for (const [key, v] of n.claims || [])
-          if (!n.lines?.some(([k]) => k.startsWith("checked"))) b.append(el("small", t(key, fill(v)), "claim"));
-        for (const [key, v, cls] of n.lines || []) b.append(el("small", t(key, fill(v)), cls || ""));
+          if (!n.lines?.some(([k]) => k.startsWith("checked"))) notes.append(el("small", t(key, fill(v)), "claim"));
+        b.append(talk, picture(gone && !stages.includes("B") ? CHAIR : face(names[s]), "figure"), plate, notes);
         const open = pickable && pickable.seats.includes(s);
         b.disabled = !open;
         if (open) {
@@ -569,7 +637,13 @@ async function showMemo() {
   await new Promise(done =>
     actions(() => {
       const box = el("div", "", "memo");
-      box.append(el("p", t("memoTitle")), el("code", sealed), button("openMemo", done, true));
+      box.classList.add("sealed");
+      box.append(
+        picture(ENVELOPE, "bigletter"),
+        el("p", t("memoTitle")),
+        el("code", sealed),
+        button("openMemo", done, true),
+      );
       return [box];
     }),
   );
@@ -678,8 +752,9 @@ async function playPhase() {
     alive = g.alive.has(me) && !accused,
     n = (today = phase.slice(1));
   document.documentElement.dataset.time = night ? "night" : "day";
+  stage(phase);
   for (const s in look) look[s] = { known: look[s].known, claims: look[s].claims };
-  say(night ? "night" : "day", { n });
+  say(night ? "sleep" : "wake");
   log(0, night ? "night" : "day", { n }, true);
   tone(night ? [196, 147] : [523, 659], 0.7);
   drawSeats(null);
@@ -694,7 +769,11 @@ async function playPhase() {
   }
   say("sealing");
   const votes = {};
-  for (const s of table.living) await g.vote(s, (votes[s] = s === me ? mine : night ? table.night(s) : table.day(s)));
+  for (const s of table.living) {
+    await g.vote(s, (votes[s] = s === me ? mine : night ? table.night(s) : table.day(s)));
+    post(s);
+    if (!quick && !fast) await wait(110);
+  }
   await wait(800);
   const { out, answers, counts, result } = await g.close();
   drawChain();
@@ -750,14 +829,15 @@ async function playPhase() {
 }
 
 // The puzzle of every day: the host's count against what the players say about their votes.
-const pips = (n, cls) => {
-  const d = el("span", "●".repeat(n), "pips " + cls);
+const tokens = (n, html, cls) => {
+  const d = picture(html, "tokens " + cls);
   d.append(el("small", String(n)));
   return d;
 };
 function ledger({ counts, spoken }) {
+  const whole = Object.keys(spoken).length === [...counts.values()].reduce((a, b) => a + b, 0); // everybody has spoken
   const said = new Map();
-  for (const s in spoken) said.set(spoken[s], (said.get(spoken[s]) || 0) + 1);
+  for (const s in spoken) said.set(spoken[s], [...(said.get(spoken[s]) || []), names[s]]);
   const rows = [...new Set([...counts.keys(), ...said.keys()])].sort(
     (a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a - b,
   );
@@ -777,7 +857,17 @@ function ledger({ counts, spoken }) {
   head.append(...["target", "byHost", "byVoices"].map(k => el("th", t(k))));
   table.append(
     head,
-    ...rows.map(s => line(name(s), pips(counts.get(s) || 0, "host-count"), pips(said.get(s) || 0, "voice-count"))),
+    ...rows.map(s => {
+      const n = counts.get(s) || 0,
+        voices = said.get(s) || [],
+        r = line(
+          name(s),
+          tokens(n, ENVELOPE.repeat(n), "host-count"),
+          tokens(voices.length, voices.map(mini).join(""), "voice-count"),
+        );
+      if (whole && n !== voices.length) r.className = "diff";
+      return r;
+    }),
   );
   return table;
 }
@@ -882,6 +972,7 @@ function evidence(hashes) {
 
 async function ending() {
   document.documentElement.dataset.time = "day";
+  stage("B");
   drawSeats(null);
   let won = g.result !== "draw" && (g.roles[me] === "mafia") === (g.result === "mafia");
   say(g.result + "Wins");
@@ -968,7 +1059,9 @@ async function ending() {
         ? "halfCheat"
         : (right ? "right" : "wrong") + (clean ? "Fair" : "Cheat");
     const v = { real: middle(story.real), said: middle(story.said), about: middle(story.about) };
+    if (!clean) head.classList.add("cheated");
     head.append(
+      picture(hostFace, "culprit"),
       el("strong", t(title, { n: accused })),
       el(
         "p",
@@ -1059,6 +1152,9 @@ async function begin(crooked) {
   actions(null);
   drawSeats(null);
   $("says").textContent = "";
+  stages = [];
+  shownBlocks = 0;
+  stage("P");
   document.documentElement.dataset.time = "night";
   try {
     await g.start();
@@ -1112,6 +1208,7 @@ function draw() {
   $("score").hidden = !stats;
   if (stats) $("score").textContent = t("score", stats);
   if ($("game").hidden) return;
+  drawSteps();
   if (hostSays) $("says").textContent = t(hostSays[0], fill(hostSays[1]));
   drawSeats();
   drawLog();
@@ -1132,5 +1229,8 @@ $("sound").onclick = () => {
 $("start").onclick = () => begin();
 $("crooked").onclick = () => begin(true);
 $("hostface").innerHTML = hostFace;
-$("art").innerHTML = hostFace;
+$("art").innerHTML = face(0) + face(1) + face(3) + hostFace + face(2) + face(4) + face(5);
+$("pic1").innerHTML = hostFace;
+$("pic2").innerHTML = ENVELOPE;
+$("pic3").innerHTML = [0, 1, 2, 3, 4, 5].map(mini).join("");
 draw();

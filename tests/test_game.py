@@ -1,6 +1,7 @@
 import base64
 import contextlib
 import copy
+import importlib.util
 import io
 import json
 import pathlib
@@ -475,6 +476,14 @@ def framing(data, end):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
+class Site(unittest.TestCase):
+    def test_typeface_is_the_one_the_script_draws(self):
+        spec = importlib.util.spec_from_file_location("font", ROOT / "tools/font.py")
+        font = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(font)
+        self.assertEqual((ROOT / "web/cut.ttf").read_bytes(), font.build())
+
+
 class BrowserAudit(unittest.TestCase):
     def test_javascript_agrees_with_python(self):
         games = [finished_game(n) for n in range(10)]

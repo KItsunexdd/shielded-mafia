@@ -3,51 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://zcash-testnet.chainsafe.dev https://api.testnet.cipherscan.app">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src https://zcash-testnet.chainsafe.dev https://api.testnet.cipherscan.app">
 <meta property="og:title" content="Shielded Mafia: the host is a suspect too">
 <meta property="og:description" content="Replay a real game from Zcash testnet and check every word of the host.">
 <meta property="og:image" content="https://kitsunexdd.github.io/shielded-mafia/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <title>Shielded Mafia: audit a game</title>
-<link rel="stylesheet" href="game.css?v=12">
+<link rel="stylesheet" href="game.css?v=14">
 </head>
 <body>
-<div class="wrap">
-<header><a class="mark" href="index.html">Shielded Mafia</a><a href="index.html" data-t="navPlay"></a><button id="lang"></button></header>
+<div id="sky" aria-hidden="true"></div>
+<header class="wrap"><a class="mark" href="index.html">Shielded Mafia</a><a href="index.html" data-t="navPlay"></a><button id="lang"></button></header>
 <main class="audit">
-  <h1 data-t="title"></h1>
-  <p class="lead" data-t="lead"></p>
-  <div class="row">
-    <button class="main" id="latest" data-t="latest"></button>
+  <div class="wrap poster"><h1 data-t="title"></h1><p data-t="lead"></p></div>
+  <div class="wrap picker"><div class="row">
     <button id="lied" data-t="lied"></button>
+    <button id="latest" data-t="latest"></button>
     <button id="ai" data-t="ai"></button>
     <button id="live" data-t="live"></button>
     <button id="real" data-t="real"></button>
     <label class="button file"><span data-t="open"></span><input id="file" type="file" accept="application/json,.json"></label>
-  </div>
-  <div class="row next"><button class="main" id="rebuild" data-t="chain" hidden></button><button id="cheat" data-t="cheat" hidden></button></div>
-  <p id="scan" role="status"></p>
-  <div id="verdict" class="ask" role="status"></div>
+  </div></div>
+  <div class="court" id="court"><div class="wrap">
+    <div class="judged" id="judged" aria-hidden="true"></div>
+    <div>
+      <p id="scan" role="status"></p>
+      <div id="verdict" role="status"></div>
+      <div class="row next"><button class="main" id="rebuild" data-t="chain" hidden></button><button id="cheat" data-t="cheat" hidden></button></div>
+    </div>
+  </div></div>
   <div id="result" hidden>
-    <h2 data-t="roles"></h2><p data-t="replay"></p>
-    <div class="row replay"><button id="prev" data-t="prev"></button><button class="main" id="nextStep" data-t="nextStep"></button><b id="where" aria-live="polite"></b></div>
-    <div class="facts" id="seats"></div>
-    <h2 data-t="steps"></h2><div class="scroll"><table><thead><tr><th data-t="phase"></th><th data-t="blocks"></th><th data-t="ballots"></th><th data-t="left"></th><th data-t="claimed"></th></tr></thead><tbody id="steps"></tbody></table></div>
-    <h2 data-t="checks"></h2><ul id="checks" class="checks"></ul>
-    <h2 data-t="memoTitle"></h2><label for="memo" data-t="memoText"></label>
-    <textarea id="memo" rows="3" spellcheck="false" autocomplete="off"></textarea>
-    <button id="memoCheck" data-t="memoCheck"></button> <p id="memoResult" role="status"></p>
-    <div id="proof"><h2 data-t="txs"></h2><p data-t="txText"></p><div class="scroll"><table><tbody id="txs"></tbody></table></div>
-      <p data-t="self"></p><code class="cmd" id="cmd"></code></div>
+    <div class="wallband" id="wall">
+      <div class="wrap stagebar"><b id="where" aria-live="polite"></b><div class="row"><button id="prev" data-t="prev"></button><button class="main" id="nextStep" data-t="nextStep"></button></div><p data-t="replay"></p></div>
+      <div class="wrap seats" id="seats"></div>
+    </div>
+    <div class="paper"><div class="wrap">
+      <h2 data-t="steps"></h2><div class="scroll"><table><thead><tr><th data-t="phase"></th><th data-t="blocks"></th><th data-t="ballots"></th><th data-t="left"></th><th data-t="claimed"></th></tr></thead><tbody id="steps"></tbody></table></div>
+      <h2 data-t="checks"></h2><ul id="checks" class="checks"></ul>
+      <div id="proof"><h2 data-t="txs"></h2><p data-t="txText"></p><div class="scroll"><table><tbody id="txs"></tbody></table></div>
+        <p data-t="self"></p><code class="cmd" id="cmd"></code></div>
+      <h2 data-t="memoTitle"></h2><label for="memo" data-t="memoText"></label>
+      <textarea id="memo" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      <button class="main" id="memoCheck" data-t="memoCheck"></button> <p id="memoResult" role="status"></p>
+    </div></div>
   </div>
 </main>
-</div>
-<script src="verify.js?v=12"></script>
-<script src="checks.js?v=12"></script>
-<script src="orchard.js?v=12"></script>
-<script src="chain.js?v=12"></script>
-<script src="faces.js?v=12"></script>
-<script src="real.js?v=12"></script>
-<script src="audit.js?v=12"></script>
+<script src="verify.js?v=14"></script>
+<script src="checks.js?v=14"></script>
+<script src="orchard.js?v=14"></script>
+<script src="chain.js?v=14"></script>
+<script src="faces.js?v=14"></script>
+<script src="real.js?v=14"></script>
+<script src="audit.js?v=14"></script>
 </body>
 </html>
