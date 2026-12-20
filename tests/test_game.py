@@ -767,8 +767,8 @@ class BrowserAudit(unittest.TestCase):
     def test_published_testnet_games_pass(self):
         shown = (ROOT / "web/real.js").read_text()  # the site must show these same games
         shown = json.loads(shown[shown.index("{"):].rstrip().rstrip(";"))
-        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table", "lied": "crooked-host", "long": "long-game"}
-        told = {"lied": "D1"}
+        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table", "lied": "crooked-host", "long": "long-game", "short": "short-game", "lied2": "crooked-host-2"}
+        told = {"lied": "D1", "lied2": "D1"}
         self.assertEqual(set(shown), set(files))
         for name, file in files.items():
             with self.subTest(file):

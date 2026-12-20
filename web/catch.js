@@ -319,7 +319,9 @@ if (typeof document !== "undefined") {
         }),
         late,
       ]);
-      if (data.scan.second === false || data.scan.unread) data = null; // the two servers disagree, or left something out
+      const got = new Set(data.records.map(r => r.txid)),
+        whole = file.records.every(r => got.has(r.txid)); // a stranger's transaction in a newer format is no loss
+      if (data.scan.second === false || (data.scan.unread && !whole)) data = null; // the two servers disagree, or left something out
     } catch {
       /* no network, or an old browser */
     }

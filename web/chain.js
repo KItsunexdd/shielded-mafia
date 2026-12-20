@@ -104,9 +104,24 @@
     const twice = await crypto.subtle.digest("SHA-256", await crypto.subtle.digest("SHA-256", bytes));
     return id(new Uint8Array(twice)) === want ? bytes : undefined;
   }
+  // Public servers limit questions, so this browser keeps what it already read: a second look at a game asks much less.
+  const shelf = (async () => await root.caches?.open("sm-chain"))().catch(() => null);
+  const kept = async key => (await (await shelf)?.match("/kept/" + key).catch(() => null)) || null;
+  const keep = async (key, body) => {
+    try {
+      await (await shelf)?.put("/kept/" + key, new Response(body));
+    } catch {
+      /* no room, or a private window */
+    }
+  };
   async function raw(hash) {
     // a busy server gets one more chance, then the other operator is asked
-    const want = id(hash);
+    const want = id(hash),
+      old = await kept("tx/" + want);
+    if (old) {
+      const bytes = await genuine(new Uint8Array(await old.arrayBuffer()), want); // checked again, like a fresh one
+      if (bytes) return bytes;
+    }
     const first = async () => {
       for (const [n, v] of fields((await call("GetTransaction", field(3, [...hash]), 1))[0])) if (n === 1) return v;
     };
@@ -116,7 +131,10 @@
     for (const ask of [first, second])
       try {
         const bytes = await genuine(await ask(), want);
-        if (bytes) return bytes;
+        if (bytes) {
+          keep("tx/" + want, bytes);
+          return bytes;
+        }
         newer ||= bytes === null;
       } catch {
         /* the next one */
@@ -143,9 +161,12 @@
     const ask = async (block, tries = 2) => {
       try {
         if (!heard.has(block.height)) {
-          const answer = await fetch(`${SECOND}block/${block.height}`, { signal: AbortSignal.timeout(8000) });
+          const old = await kept("block/" + block.hash),
+            answer = old || (await fetch(`${SECOND}block/${block.height}`, { signal: AbortSignal.timeout(8000) }));
           if (!answer.ok) throw new Error("no block");
-          heard.set(block.height, await answer.json());
+          const { hash, transactions } = await answer.json();
+          if (!old && hash === block.hash) keep("block/" + hash, JSON.stringify({ hash, transactions }));
+          heard.set(block.height, { hash, transactions });
         }
         if (!compare(block, heard.get(block.height))) same = false;
       } catch {

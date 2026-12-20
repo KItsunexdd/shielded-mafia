@@ -257,14 +257,16 @@ const Theatre = (() => {
       lip: 0.17,
       pivot: -2.4,
       fly: 1,
+      sharp: 1,
     };
     it.fit = ({ edge, width, f, spread = 1 }) => {
       const r = canvas.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(2, window.devicePixelRatio || 1) * it.sharp;
       W = r.width;
       H = r.height;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
+      it.asked = { edge, width, f, spread };
       it.view = { edge, f: f || (width / (8.9 * spread)) * 12, spread };
     };
     it.matrix = (t, intro) => {
@@ -372,7 +374,18 @@ const Theatre = (() => {
     };
     it.play = ready => {
       it.ready = ready;
+      let last = 0,
+        slow = 0;
       const tick = now => {
+        // a slow computer gets fewer pixels, not fewer frames
+        const gap = now - last;
+        last = now;
+        if (!it.ready && gap < 400 && !window.__frame) slow = slow * 0.95 + gap * 0.05;
+        if (slow > 42 && it.sharp > 0.4) {
+          it.sharp *= 0.7;
+          slow = 0;
+          it.fit(it.asked);
+        }
         if (it.run && (!it.going || it.going()) && it.draw(now / 1000))
           (canvas.classList.add("on"), it.ready?.(), (it.ready = null));
         if (!it.stopped) requestAnimationFrame(tick);

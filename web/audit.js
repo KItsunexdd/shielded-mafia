@@ -36,6 +36,8 @@ const T = {
       latest:
         "New addresses for every seat. Two seats voted through the player page from wallets of their own. A script pressed the buttons.",
       lied: "We made this host lie on purpose: on the first day it announced a result that the ballots don't give.",
+      lied2: "We made this host lie on purpose: on the first day it announced a result that the ballots don't give.",
+      short: "Six scripted players.",
       mine: "You played it at the practice table.",
     },
     lie: "The host told you something else. It signed a memo that the game wallet never sent: {memo}",
@@ -140,6 +142,8 @@ const T = {
       latest:
         "У каждого места новый адрес. Два места голосовали через страницу игрока из своих кошельков. Кнопки нажимал скрипт.",
       lied: "Этого ведущего мы заставили соврать нарочно: в первый день он объявил не то, что дают голоса.",
+      lied2: "Этого ведущего мы заставили соврать нарочно: в первый день он объявил не то, что дают голоса.",
+      short: "Играли шесть скриптов.",
       mine: "Ты сыграл её за тренировочным столом.",
     },
     lie: "Тебе ведущий сказал другое. Он подписал письмо, которого кошелёк игры не отправлял: {memo}",
@@ -217,8 +221,10 @@ const FILES = {
   live: "live-table",
   real: "testnet-game",
   long: "long-game",
+  short: "short-game",
+  lied2: "crooked-host-2",
 }; // a game without a button opens from a link
-const LIARS = ["lied"]; // we told these hosts to lie
+const LIARS = ["lied", "lied2"]; // we told these hosts to lie
 const EXPLORER = "https://testnet.zecblock.com/tx/";
 const $ = id => document.getElementById(id);
 const read = () => {

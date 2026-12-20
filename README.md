@@ -35,8 +35,8 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 
 | Part | State |
 |---|---|
-| Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played six times, once with a host that lied on purpose |
-| Audit from the chain, in the browser or with zecd | Passes the five honest games and fails the crooked one |
+| Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played eight times, twice with a host that lied on purpose |
+| Audit from the chain, in the browser or with zecd | Passes the six honest games and fails both crooked ones |
 | Judge a real game: hear a finished testnet game as the table did and decide whether its host lied | Works, read from the chain by the browser. If the public servers fail, the page says so and uses the copy saved with the site |
 | Browser game with scripted players: against a host that may cheat, or as the crooked host | Works, on a **simulated network**. The 3D table is our own WebGL code, without a library |
 | Telegram table: [@shielded_mafia_bot](https://t.me/shielded_mafia_bot) | Rehearsed on testnet with real wallets and a stand-in chat. It runs on our own computer, one table at a time; `/status` answers when it is up. No group of people has played in it yet |
@@ -176,15 +176,17 @@ python3 -m unittest discover -s tests -t .
 
 ### Evidence on testnet
 
-Six complete games are on chain. On the [explorer](https://testnet.zecblock.com) a stranger sees only that something shielded happened.
+Eight complete games are on chain. On the [explorer](https://testnet.zecblock.com) a stranger sees only that something shielded happened.
 
 | Game | Who played | Blocks | Audit from the chain |
 |---|---|---|---|
 | **`564d388e`** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied-chain)) | Six scripts and **a host told to lie** about the first day's vote | 4764935 to 4765009 | **Fails** 5 of 26 checks. On day 1 the ballots put out seat 6, and the host announced seat 3. Every later lie in the report follows from that one |
+| **`2133c445`** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied2-chain)) | Six scripts and another host told to lie | 4765968 to 4766045 | **Fails** 4 of 24 checks. On day 1 the ballots were a tie, so nobody leaves, and the host announced that seat 5 is out |
 | **`3fe4aae9`** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest-chain)) | Live table: two seats on the player page, four scripts | 4763956 to 4764042 | 23 of 23 |
 | `592aea5a` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#ai-chain)) | Five bought AI players, one script on the player page | 4763454 to 4763494 | 18 of 18 |
 | `8b4cec4d` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#live-chain)) | Live table, the rehearsal shown in the video | 4763366 to 4763439 | 23 of 23 |
 | `6f14e1f7` ([file](examples/long-game.json)) | Six scripts, four nights | 4763804 to 4763892 | 31 of 31 |
+| `fdcfa695` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#short-chain)) | Six scripts, the mafia caught on day 1 | 4765920 to 4765959 | 18 of 18 |
 | `4ceda676` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#real-chain)) | Six scripts, the first game | 4762736 to 4762770 | 18 of 18 |
 
 **The live tables were rehearsals.** Two of the six seats used the real player page, each in its own browser, and paid the page's link from its own wallet. A script pressed the buttons, and the bot's messages went to a log instead of Telegram.

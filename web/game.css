@@ -357,7 +357,6 @@ body:has(#intro:not([hidden])) #sky::after {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.5s;
 }
 .theatre.on {
   opacity: 1;
