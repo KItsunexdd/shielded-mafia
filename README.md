@@ -38,7 +38,7 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 | Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played six times, once with a host that lied on purpose |
 | Audit from the chain, in the browser or with zecd | Passes the five honest games and fails the crooked one |
 | Judge a real game: hear a finished testnet game as the table did and decide whether its host lied | Works, read from the chain by the browser. If the public servers fail, the page says so and uses the copy saved with the site |
-| Browser game with scripted players: against a host that may cheat, or as the crooked host | Works, on a **simulated network** |
+| Browser game with scripted players: against a host that may cheat, or as the crooked host | Works, on a **simulated network**. The 3D table is our own WebGL code, without a library |
 | Telegram table: [@shielded_mafia_bot](https://t.me/shielded_mafia_bot) | Rehearsed on testnet with real wallets and a stand-in chat. It runs on our own computer, one table at a time; `/status` answers when it is up. No group of people has played in it yet |
 | AI players sold for TAZ, running on Overpay inference | One whole game, five real Overpay orders. The buyer was our own test wallet |
 | Ballots from a player's own wallet | Work from separate desktop wallets (zecd). Phone wallets are not yet tried |
