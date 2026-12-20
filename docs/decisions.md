@@ -22,6 +22,8 @@
 | Only the table's own people can start or close it | Anybody in the group could close somebody else's table |
 | A sale is written to disk and survives a failed game | A shielded payment shows no sender, so we can't send it back. Instead it stays valid until AI players have really played |
 | The host's key is shown in the chat and pinned by the player's page | A fourth review signed a lie with a second key. The page trusted whichever key the voting link named, and the opened game could disown the memo. Now a second key has to appear in public, and the page stops offering votes when the keys differ |
+| A promise is judged by its own key, never by a link | That fix opened another hole: a stranger's link made the page call the honest promise a forgery. A fifth review found it. Now the link is blamed, a newer promise can replace a wrong one, and conflicting memos are kept as evidence |
+| Scripted mafia sometimes claims "I checked" too | Only the true detective used to say it, so one line in the chat proved two cards |
 | Signatures that libraries disagree about are refused | Our Python accepted one and Node.js didn't. A player could have made one audit accuse an honest host |
 | AI players speak after the people | They used to talk the moment a day opened, so nobody could convince them of anything |
 | Memos that are not text count too | Our wallet adapter skipped them, so a host could have written something that the audit never saw. Now any such memo fails the check |

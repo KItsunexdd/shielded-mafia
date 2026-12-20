@@ -45,7 +45,7 @@ def held(data, memo):
 def _whole(data):
     """The file comes from a stranger, so look at its shape before trusting any of it."""
     records, reveal = data["records"], data["reveal"]
-    texts = [reveal["game"], reveal["secret"], data["block_hash"], *data["ballots"]]
+    texts = [reveal["game"], reveal["secret"], data["block_hash"] or "", *data["ballots"]]
     texts += [p[k] for p in reveal["roster"] for k in "ak"]
     for r in records:
         texts += [r["txid"], r["dir"]]
@@ -116,7 +116,7 @@ def _verify(data, checks, timeline):
     check("The commitment came before the seed block",
           record["height"] < commit["b"], "the host could have seen the block first")
 
-    seed = rules.game_seed(secret, data["block_hash"], game, roster_hash)
+    seed = rules.game_seed(secret, data["block_hash"] or "", game, roster_hash)
     roles = rules.deal(seed)
     keys = {s: p["k"] for s, p in enumerate(roster, 1)}
     phases, ended = announced("P"), announced("E")

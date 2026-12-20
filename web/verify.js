@@ -148,7 +148,7 @@
 
   // The file comes from a stranger, so look at its shape before trusting any of it.
   const whole = ({ records, reveal, ballots, block_hash }) => ballots.length === 6 &&
-    [reveal.game, reveal.secret, block_hash, ...ballots, ...reveal.roster.flatMap(p => [p.a, p.k]),
+    [reveal.game, reveal.secret, block_hash ?? "", ...ballots, ...reveal.roster.flatMap(p => [p.a, p.k]),
       ...records.flatMap(r => [r.txid, r.dir])].every(x => typeof x === "string") &&
     records.every(r => [r.height, r.out, r.index || 0].every(Number.isInteger) && (r.dir !== "out" || typeof r.address === "string"));
 
@@ -190,7 +190,7 @@
       "the host changed the secret, a player, the seed block or the voting time");
     check("The commitment came before the seed block", record.height < commit.b, "the host could have seen the block first");
 
-    const seed = await gameSeed(secret, data.block_hash, game, hash), roles = found.roles = await deal(seed);
+    const seed = await gameSeed(secret, data.block_hash ?? "", game, hash), roles = found.roles = await deal(seed);
     const opened = announced("P"), ended = announced("E");
     const starts = [...opened.map(([r]) => r.height), ...(final ? [endHeight] : [])];
     const mail = (kind, phase) => { // the personal memos of one round, and whether each seat got exactly its own

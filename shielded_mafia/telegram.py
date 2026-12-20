@@ -363,7 +363,12 @@ class Table:
 
     def open_old_books(self):
         for kept in sorted(self.folder.glob("open-*.json")):
-            self.open_books(kept)
+            table = None
+            try:  # with the wallet's records the file can be checked up to the crash
+                table = wallets.start(json.loads(kept.read_text())["wallet"])
+            except (ChainError, OSError) as error:
+                print(error, file=sys.stderr)
+            self.open_books(kept, table)
 
 
 def read_secret(key, path=".env"):

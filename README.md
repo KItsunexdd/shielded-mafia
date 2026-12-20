@@ -4,7 +4,7 @@
 
 [![tests](https://github.com/KItsunexdd/shielded-mafia/actions/workflows/check.yml/badge.svg)](https://github.com/KItsunexdd/shielded-mafia/actions/workflows/check.yml) ![Zcash testnet only](https://img.shields.io/badge/Zcash-testnet_only-f2bb45) [![MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-### [▶ Play now](https://kitsunexdd.github.io/shielded-mafia/) · [Face a crooked host](https://kitsunexdd.github.io/shielded-mafia/?host=vote) · [Open a real testnet game](https://kitsunexdd.github.io/shielded-mafia/audit.html#live)
+### [▶ Play now](https://kitsunexdd.github.io/shielded-mafia/) · [Face a crooked host](https://kitsunexdd.github.io/shielded-mafia/?host=vote) · [Open a real testnet game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest)
 
 Two minutes in a browser, in English or Russian. No install, no wallet, no account.
 
@@ -29,7 +29,7 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 
 ## For judges
 
-**Three minutes:** [face a crooked host](https://kitsunexdd.github.io/shielded-mafia/?host=vote) and compare the two columns after the first vote. Then open a [real game](https://kitsunexdd.github.io/shielded-mafia/audit.html#live) and step through it. **With zecd installed:** one command rebuilds that game from the chain in about 20 seconds (section 5).
+**Three minutes:** [face a crooked host](https://kitsunexdd.github.io/shielded-mafia/?host=vote) and compare the two columns after the first vote. Then open a [real game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest) and step through it. **With zecd installed:** one command rebuilds that game from the chain in about 20 seconds (section 5).
 
 What each Zcash feature does is in section 3, what the audit can't prove is in section 7, and why we built it this way is in the [decision log](docs/decisions.md).
 
@@ -97,7 +97,7 @@ Six seats: 1 mafia, 1 detective, 4 citizens. Scripted players fill empty seats, 
 | Block hash | Adds randomness that the host can't know when it locks in its secret |
 | Unified Full Viewing Key | Opens one finished game to everyone, without giving spending power |
 | ZIP 321 payment requests | Turn a signed ballot into a link or QR code that a wallet can open |
-| Full privacy policy | Every send from our software uses `FullPrivacy` and carries 0 TAZ. A player's own wallet sets its own policy |
+| Full privacy policy | Every send from our software uses `FullPrivacy` and game memos carry 0 TAZ. A player's own wallet sets its own policy |
 
 **Why not encrypted messages on a cheaper chain?** A commitment and sealed roles would work there. Two things would not come for free:
 
@@ -125,7 +125,7 @@ The price is time: a phase waits for blocks. On a private server the game would 
 
 ### What the audit proves
 
-We attacked our own audit as a dishonest host, five times. Sixteen cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](tests/test_game.py)).
+We attacked our own audit as a dishonest host, six times. Seventeen cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](tests/test_game.py)).
 
 | A dishonest host tries to | What stops it |
 |---|---|
@@ -134,7 +134,7 @@ We attacked our own audit as a dishonest host, five times. Sixteen cheats got th
 | Tell a player a false role, or correct the lie later | Exactly one role memo per seat, sent before the first night, equal to the deal |
 | Lie to the detective, then send the true answer at the end | Exactly one answer per seat and night, sent between that night and the next phase |
 | Send the true memo from the game wallet and a false one from another wallet | The viewing key can't show the other wallet, but the player holds the false memo with the host's signature on it. The player's page warns about two different memos and about a link with another host key, and the audit page (or `verify --memo`) checks a memo you hold against what the wallet sent before the game ended |
-| Sign the lie with a second key, so that the opened game disowns it | The chat shows the first characters of the host's key before the deal, and so does the player's page. If the promise, the role and the voting link don't name the same key, the page warns and offers no vote. A second key in the chat is itself the evidence |
+| Sign the lie with a second key, so that the opened game disowns it | The chat names the host's key (its first 128 bits) before the deal, and so does the player's page. If the promise, the role and the voting link don't name the same key, the page warns, offers no vote and keeps both memos for the audit page |
 | Write something that is not text, or name a first block after an earlier promise | Memos that aren't text are read too and fail the check, and the audit refuses a late first block |
 | Send the detective a signed "answer" for a night nobody played | The audit refuses answers for unplayed phases, and the player's page shows only memos the host signed, never for a later night than the newest link it has opened |
 | Send somebody's answer to a friend, or a copy of it | Answers may only go to their own seat. All six seats get one each night, in one transaction, so size and timing tell nothing |
@@ -145,7 +145,7 @@ We attacked our own audit as a dishonest host, five times. Sixteen cheats got th
 | Announce a result the ballots don't give, or a wrong winner | The audit counts the signed ballots again |
 | Prepare several games in one wallet and keep the best | The game wallet may hold only one commitment |
 | Stay silent about a ballot it ignored | Reports list silent seats and every ballot that didn't count, with the reason |
-| Stop the game before the reveal | The audit says the game is unfinished. Our Telegram host also opens its books after a crash |
+| Stop the game before the reveal | The audit says the game is unfinished. Our Telegram host opens its books after a crash too, and the file can be checked up to that point |
 
 It also works the other way: players and strangers can't make an honest host look guilty. Every memo has exactly one legal spelling and every signature one verdict, so the two audits can't read it differently.
 
@@ -208,57 +208,27 @@ Add the bot to a group as an admin and send `/new`. Players open the [player pag
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 92 tests pass in about half a minute (without Node.js, the twelve that run the browser code are skipped). They play dozens of honest games, then cheat in more than thirty ways (the table in section 3). Both audits, in Python and in JavaScript, must catch every one and agree on every check. Odd memos, replayed ballots and broken files must not make an honest host look guilty. Ed25519 is checked against the RFC 8032 vectors. Tests need no network; Node.js 22+ is optional and enables the JavaScript ones.
+**Expected results:** 94 tests pass in about half a minute (without Node.js, the twelve that run the browser code are skipped). They play dozens of honest games, then cheat in more than thirty ways (the table in section 3). Both audits, in Python and in JavaScript, must catch every one and agree on every check. Odd memos, replayed ballots and broken files must not make an honest host look guilty. Ed25519 is checked against the RFC 8032 vectors. Tests need no network; Node.js 22+ is optional and enables the JavaScript ones.
 
 Three more bugs appeared only on the real network; the [decision log](docs/decisions.md#three-bugs-only-a-real-run-could-show) tells how.
 
 ### Evidence on testnet
 
-Five complete games are on chain. Open any of them in the browser audit, or look up the transactions at [testnet.zecblock.com](https://testnet.zecblock.com): a stranger sees only that something shielded happened. To rebuild a game from the chain without trusting our files, give its file to the `audit` command (section 5).
+Five complete games are on chain. Open one in the browser audit, or give its file to the `audit` command (section 5), which rebuilds it from the chain without trusting the file. On the [explorer](https://testnet.zecblock.com) a stranger sees only that something shielded happened.
 
-**The first game** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#real)). Game `4ceda676`, 19 December 2026, six scripted players, 17 shielded transactions, blocks 4762736 to 4762770.
+| Game | Who played | Phases | Blocks | Checks |
+|---|---|---|---|---|
+| **`3fe4aae9`** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest)) | Live table: two seats on the player page, four scripts | 2 nights, 2 days | 4763956 to 4764042 | 23 of 23 |
+| `592aea5a` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#ai)) | Five bought AI players, one script on the player page | 1 night, 1 day | 4763454 to 4763494 | 18 of 18 |
+| `8b4cec4d` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#live)) | Live table, the rehearsal shown in the video | 2 nights, 2 days | 4763366 to 4763439 | 23 of 23 |
+| `6f14e1f7` ([file](examples/long-game.json)) | Six scripts | 4 nights, 3 days | 4763804 to 4763892 | 31 of 31 |
+| `4ceda676` ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#real)) | Six scripts, the first game | 1 night, 1 day | 4762736 to 4762770 | 18 of 18 |
 
-<details><summary>Transactions to look up</summary>
+**How the live table was rehearsed.** Two of the six seats used the real player page, each in its own browser, and paid the page's link from its own wallet. A script pressed the buttons and picked at random, and the bot's messages went to a log instead of Telegram. Afterwards each memo those two seats had received was compared with the opened wallet.
 
-| Step | Block | Transaction |
-|---|---|---|
-| The host's promise | 4762736 | `b4c1f8291f0dc5d2a6a7316e933562c11b537bf91ce7e33c8263ef955244d08a` |
-| Six roles in one transaction | 4762747 | `3165b0e6c4b22e52c70c0a46bba44d7db5a6af1d34f0e0eb91b7980bb4c44bbf` |
-| Phase opened (N1) | 4762749 | `3295f016a3a2039d8d5cedbf4bf0f591fceda86fe7c5bf2fe85737dcdb62c43a` |
-| Night answers (N1) | 4762758 | `c4f70a33591d1481e0c19f55c0010a31e6b3a4dd6d8fe500253a1db0659afa0e` |
-| Phase opened (D1) | 4762760 | `d820964148eaa80d0c754e83f9200e579642ec0709728dfa67b2177c29ca70c3` |
-| Result | 4762770 | `c6bd45bf750398eb235c20631db5df4d4f5878482b35550e40b4d5140bf94c4f` |
+**How the AI players did.** Our own test wallet paid the 0.005 TAZ that `/ai` asked for (`169406f110aebdc893f9331a9a001a143d409d5e9e20a23c74e73c056ff7abb7`), and the bot saw it 85 seconds later. The AI seats placed five real Overpay orders for 0.133 cents together, all answered with legal moves. Three of them voted for the mafia and the town won; they had no evidence, mostly followed each other, and said so. This game was played before receipts existed, so its file doesn't list the orders.
 
-</details>
-
-**A rehearsal of the live table** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#live)). Game `8b4cec4d`, 20 December 2026, 30 transactions, blocks 4763366 to 4763439: two nights, two days, 23 of 23 checks passed. Two of the six seats used the real player page, each in its own browser, and paid the page's link from its own wallet. A script pressed the buttons and picked at random, and the bot's messages went to a log instead of Telegram. One player changed a vote on day 1, and only the newer ballot counted.
-
-<details><summary>Transactions to look up</summary>
-
-| Step | Block | Transaction |
-|---|---|---|
-| The host's promise | 4763366 | `f8a37c3b6ac27c1bc548ee702b516d308e4e06f71b38728050e0e7551d2b38c6` |
-| Six roles in one transaction | 4763375 | `6a88b8c88a5075df3db235bc8d2799906a8f24d904c7e9cc42c43a882c2f87b4` |
-| A ballot paid from a player's own wallet (D1) | 4763401 | `e12e633bdedc240e398ff138b1b8d9acf8e6d511356482406607a908a8b6ec2d` |
-| Result | 4763439 | `3eb11f9b6365f70438789d9739d768e9aca99481f6f05b4db106db63882295c8` |
-
-</details>
-
-**A game with bought AI players** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#ai)). Game `592aea5a`, 20 December 2026, blocks 4763454 to 4763494, 18 of 18 checks passed. Our own test wallet paid the 0.005 TAZ that `/ai` asked for; the payment was seen 85 seconds later and AI players took five seats. The sixth seat was played by a script through the player page, as in the rehearsal above, and drew the mafia. The AI seats placed five real Overpay orders, all answered with legal moves, for 0.133 cents together. By day four of them spoke, three voted for the mafia, and the town won. They had no evidence, mostly followed each other, and said so.
-
-<details><summary>Transactions to look up</summary>
-
-| Step | Block | Transaction |
-|---|---|---|
-| The sale | 4763449 | `169406f110aebdc893f9331a9a001a143d409d5e9e20a23c74e73c056ff7abb7` |
-| The host's promise | 4763454 | `9ff45d1903f20f31b8d6eaf4191fab397971d29a3a72b5fd85b07c08735ab242` |
-| Result | 4763494 | `926eb0aaf8acfdf916bd5633e79240523d94032973d1caed09ccae72e4ebc14a` |
-
-</details>
-
-**The newest rehearsal** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest)). Game `3fe4aae9`, 20 December 2026, 30 transactions, blocks 4763956 to 4764042: two nights, two days, 23 of 23 checks passed. Played like the rehearsal above, after the last protocol fix, with new addresses for every seat. Each memo the two players held was also compared with the opened wallet.
-
-<details><summary>Transactions to look up</summary>
+<details><summary>Transactions of the newest game</summary>
 
 | Step | Block | Transaction |
 |---|---|---|
@@ -268,8 +238,6 @@ Five complete games are on chain. Open any of them in the browser audit, or look
 | Result | 4764042 | `a7debf830af6219b89022a32832156c3dd6fc270cf03164dca409c93b4b51a2b` |
 
 </details>
-
-**The longest game.** Game `6f14e1f7`, six scripted players, four nights and three days, 44 transactions, blocks 4763804 to 4763892, 31 of 31 checks passed. Its file is [`examples/long-game.json`](examples/long-game.json).
 
 ## 7. Limitations
 
@@ -285,10 +253,9 @@ Five complete games are on chain. Open any of them in the browser audit, or look
 - **Phone wallets stand out.** They pay a different fee from our scripted players, so an outsider may tell people from scripts, though not the mafia from a citizen.
 - **A player's wallet decides which coins it spends.** Pay ballots from shielded funds only. A wallet that spends transparent coins shows on chain who paid.
 - **The first three published games reuse the addresses of scripted players.** They were played before scripts got new addresses in every game, so an outsider can see that the same bank ran all three.
-- **Anyone can screenshot a role.** No cryptography stops that.
 - **Telegram links a person to an address.** Use a new address for each game, because the reveal makes it public.
-- **The audit scans from 1000 blocks before the game.** A host could hide an older promise in the same wallet, which gains it nothing that a second wallet wouldn't.
 - **The viewing key opens the whole wallet,** so every game gets a new one. Never reuse it.
+- **Scripted players can be told apart by their claims.** Only a script's claim appears as "Someone claims"; people speak in the chat. Scripted mafia makes such claims up too, so a claim proves no role.
 - **AI seats weaken secrecy.** Their provider sees their roles and could narrow down the rest. AI ballots leave at the middle of every night, whatever the cards are, but an unusually slow answer could still arrive later and hint at a role.
 - **Create a new key for every game.** A ballot names its game by 32 bits. A host with a fast computer could search for a second game with the same number and replay an old ballot of a reused key. Our page and bot refuse a key they have seen in a game.
 - **Timing.** A phase lasts a fixed number of blocks, about 25 seconds each on testnet. A ballot that is mined late doesn't count. The host waits two more blocks before it trusts a block, counts a vote or opens a phase after sending roles and answers, so a reorganisation of one or two blocks does no harm. On mainnet, with 75-second blocks, the same 20-block phase would take 25 minutes, so a real table there suits a game played over an evening or a few days. This is what breaks first on a slow network.

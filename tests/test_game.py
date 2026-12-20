@@ -432,6 +432,31 @@ class Audit(unittest.TestCase):
         wallet = SimNet().wallet("players")
         self.assertEqual(len({Bot(wallet, seat, seed).address for seat in range(1, 7) for seed in ("one", "two")}), 12)
 
+    def test_a_claim_does_not_prove_a_role(self):
+        """Scripted detectives always told the truth, so one line in the chat gave two cards away."""
+        true, false = 0, 0
+        for n in range(24):
+            heard = []
+            net = SimNet()
+            bots = [Bot(net.wallet(f"p{s}"), s, seed=n) for s in range(1, 7)]
+            table = net.wallet("host")
+            reveal = play(Host(table, [b.entry for b in bots], say=lambda e, **d: heard.append((e, d))), bots,
+                        say=lambda e, **d: heard.append((e, d)))
+            roles = verify.roles_of(verify.transcript(table, reveal))
+            for event, d in heard:
+                if event == "claim":
+                    true, false = true + (roles[d["seat"]] == "mafia"), false + (roles[d["seat"]] != "mafia")
+        self.assertGreater(min(true, false), 2)
+
+    def test_a_game_stopped_before_the_seed_block_still_proves_its_promise(self):
+        data = finished_game(1)
+        early = [r for r in data["records"] if r["dir"] == "out" and protocol.parse(r["memo"])["t"] == "C"]
+        stopped = {**data, "records": early, "ballots": [""] * 6, "block_hash": None, "unfinished": True}
+        passed = {c["name"] for c in verify.verify(stopped)[0] if c["ok"]}
+        self.assertIn("The secret and the roster match the commitment", passed)
+        lie = {**stopped, "reveal": {**stopped["reveal"], "secret": "0" * 64}}
+        self.assertIn("The secret and the roster match the commitment", failures(lie))
+
     def test_every_living_player_transacts_every_phase(self):
         for step in verify.verify(finished_game(3))[1]:
             self.assertEqual((step["silent"], step["rejected"]), ([], []))
@@ -455,7 +480,7 @@ class BrowserAudit(unittest.TestCase):
         games += [forged for n in (1, 5) for _, forged in cheats(games[n])]
         games += [{**games[2], "records": games[2]["records"] + [{**r, "memo": m, "txid": "f" * 64}]}
                   for _, r, m in framing(games[2], 10**6)]
-        games += [{}, {**games[0], "reveal": {}}, {**games[0], "ballots": []},
+        games += [{}, {**games[0], "reveal": {}}, {**games[0], "ballots": []}, {**games[0], "block_hash": None},
                   {**games[0], "records": [{**r, "address": None} for r in games[0]["records"]]}]
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "games.json"
@@ -565,7 +590,8 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual(shown, [])
         self.assertIn("did not sign", warning)
         self.assertEqual(page["bill"], [False, "zcash:utest1" + "q" * 60 + "?amount=0.005"])
-        first, role, second, answer, future, kept = page["stories"]
+        first, role, second, answer, future, kept, lies = page["stories"]
+        self.assertEqual(lies, 2)
         self.assertEqual([first, second, kept], ["", "", "citizen"])
         self.assertTrue("two different memos" in role and "two different memos" in answer and "has not been played" in future)
         before, after, answer, again, unsure, first, used = page["links"]  # a stranger's link must not turn the page against the host
@@ -574,12 +600,17 @@ class BrowserAudit(unittest.TestCase):
         self.assertIn("another host key", again)
         self.assertIn("Open the voting link", unsure)
         self.assertEqual((first, used), ("citizen", "free"))
-        promise, hosts, shown, none, right, unplayed, night = page["pinned"]  # the promise names the key before any role does
+        other_link, promise, hosts, shown, none, right, unplayed, night = page["pinned"]  # the promise names the key before any role does
+        self.assertIn("another host key", other_link)  # the link is blamed, not the honest promise
         self.assertIn("This is the host's promise", promise)
         self.assertIn("did not sign", hosts)
         self.assertEqual((shown, none, right), ("", 0, 3))
         self.assertIn("later night", unplayed)
         self.assertEqual(night, [])
+        unchecked, offered, *rest = page["swapped"]
+        self.assertIn("Not checked yet", unchecked)
+        self.assertIn("signed with another key", rest[0])
+        self.assertEqual((offered, rest[1:]), (0, [3, 1, "", 3, "utest1ballot", True]))
         self.assertEqual(page["trapped"], [0, 0])  # under a warning the page offers no vote at all
         self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
         self.assertIn("create a new one", page["till"][2])

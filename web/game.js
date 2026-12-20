@@ -337,7 +337,7 @@ async function ending() {
     head.append(el("strong", t(title, { n: accused })),
       el("p", clean ? (accused ? t("falseText") + " " : "") + t("fairText", { n: audit.checks.length }) : t("trick." + trick, v)),
       ...(clean && !accused ? [] : [el("p", t("clue") + t(clue, { ...v, ...mismatch }), "clue")]), ...(trick === "role" ? [hashes()] : []));
-    const link = el("a", t("real"), "button"); link.href = "audit.html#real";
+    const link = el("a", t("real"), "button"); link.href = "audit.html#latest";
     const save = button("file", () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(g.transcript(), null, 1)], { type: "application/json" }));
       a.download = `game-${g.id}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
     const rest = el("details"); rest.append(el("summary", t("passed", { n: audit.checks.filter(c => c.ok).length })), list(audit.checks.filter(c => c.ok)));

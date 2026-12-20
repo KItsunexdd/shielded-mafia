@@ -5,9 +5,11 @@ const TEXT = {
     joinTitle: "1. Join", joinText: "Use a fresh testnet address for each game. This page adds a key that only you can sign ballots with.",
     addressLabel: "Your shielded testnet address", make: "Create my key", replace: "You already have a key. A new one can't vote in a game you joined with the old one. Replace it?", noKeys: "This browser can't make a key. Open this page over https in a current Chrome, Firefox or Safari.", copy: "Copy join command", copied: "Copied",
     badAddress: "Paste a shielded testnet address. It starts with utest1.",
-    roleTitle: "2. Read your memos", roleText: "When the game starts, your wallet receives private memos. Paste the one with the word \"role\" here. After a night, paste the newest one to read the answer.",
+    roleTitle: "2. Read your memos", roleText: "When the game starts, your wallet receives private memos. Paste the first one here, the host's promise, and then the one with the word \"role\". After a night, paste the newest one to read the answer.",
     memoLabel: "Memo from the host", read: "Read it", badMemo: "This is not a memo from the host. Copy the whole text, from { to }.",
-    promise: "This is the host's promise. It must be the same as in the chat: ", hostKey: "Host key: {k}. The bot's first message must name the same one.", otherGame: "This memo belongs to another game.", usedKey: "Your key was used in another game. Create a new one, so old votes can't be replayed.", spent: "This key belongs to the game whose role you have read. Keep it until that game ends. For the next game, create a new one.",
+    promise: "This is the host's promise. It must be the same as in the chat: ", hostKey: "Host key: {k}. The bot's first message must name the same one.", unchecked: "Not checked yet: paste the host's promise or open the bot's voting link, and this page will check who signed this role.",
+    replaced: "Warning: the role you pasted before was signed with another key. This page now shows the right one and keeps the old memo for the audit. Tell the group.",
+    manual: "The link doesn't work? Send by hand", manualText: "In your wallet, send 0.00001 TAZ to this address with exactly this memo.", copyAddress: "Copy address", copyMemo: "Copy memo", otherGame: "This memo belongs to another game.", usedKey: "Your key was used in another game. Create a new one, so old votes can't be replayed.", spent: "This key belongs to the game whose role you have read. Keep it until that game ends. For the next game, create a new one.",
     payTitle: "AI players for your table", payText: "This pays the table's host in test coins. Your wallet shows the address and the amount before you send.",
     forged: "Warning: the host of this game did not sign this memo. Don't believe it, and tell the group.", noHost: "Open the voting link from the bot first, so this page knows the host's key and can check the signature.",
     twoHosts: "Warning: this link names another host key than the one this page knows from the promise or from your role. Use only links from the bot. If the bot posted it, tell the group: the host is using two keys.",
@@ -27,9 +29,11 @@ const TEXT = {
     joinTitle: "1. Вступить", joinText: "Бери новый тестовый адрес для каждой игры. Страница добавит ключ, которым голоса подписываешь только ты.",
     addressLabel: "Твой защищённый адрес в тестнете", make: "Создать ключ", replace: "Ключ уже есть. Новым нельзя голосовать в игре, куда ты вступаешь со старым. Заменить?", noKeys: "Этот браузер не может создать ключ. Открой страницу по https в свежем Chrome, Firefox или Safari.", copy: "Скопировать команду", copied: "Скопировано",
     badAddress: "Вставь защищённый тестовый адрес. Он начинается с utest1.",
-    roleTitle: "2. Прочитать письма", roleText: "Когда игра начнётся, в кошелёк придут тайные сообщения. Вставь сюда то, где есть слово \"role\". После ночи вставь самое новое, чтобы узнать ответ.",
+    roleTitle: "2. Прочитать письма", roleText: "Когда игра начнётся, в кошелёк придут тайные сообщения. Вставь сюда первое, обещание ведущего, а потом то, где есть слово \"role\". После ночи вставь самое новое, чтобы узнать ответ.",
     memoLabel: "Сообщение от ведущего", read: "Прочитать", badMemo: "Это не сообщение от ведущего. Скопируй его целиком, от { до }.",
-    promise: "Это обещание ведущего. В чате должно быть такое же: ", hostKey: "Ключ ведущего: {k}. В первом сообщении бота должен быть такой же.", otherGame: "Это сообщение из другой игры.", usedKey: "Твой ключ уже был в другой игре. Создай новый, чтобы никто не повторил старые голоса.", spent: "Этот ключ от игры, в которой ты уже знаешь свою роль. Не меняй его до конца той игры. Для следующей создай новый.",
+    promise: "Это обещание ведущего. В чате должно быть такое же: ", hostKey: "Ключ ведущего: {k}. В первом сообщении бота должен быть такой же.", unchecked: "Ещё не проверено: вставь обещание ведущего или открой ссылку бота, и страница проверит, кто подписал эту роль.",
+    replaced: "Осторожно: роль, которую ты вставлял раньше, подписана другим ключом. Теперь страница показывает верную, а старое письмо хранит для проверки. Скажи группе.",
+    manual: "Ссылка не работает? Отправь вручную", manualText: "Отправь из кошелька 0.00001 TAZ на этот адрес ровно с таким сообщением.", copyAddress: "Скопировать адрес", copyMemo: "Скопировать сообщение", otherGame: "Это сообщение из другой игры.", usedKey: "Твой ключ уже был в другой игре. Создай новый, чтобы никто не повторил старые голоса.", spent: "Этот ключ от игры, в которой ты уже знаешь свою роль. Не меняй его до конца той игры. Для следующей создай новый.",
     payTitle: "ИИ-игроки для вашего стола", payText: "Это оплата ведущему стола тестовыми монетами. Перед отправкой кошелёк покажет адрес и сумму.",
     forged: "Осторожно: это письмо подписал не ведущий этой игры. Не верь ему и скажи группе.", noHost: "Сначала открой ссылку для голосования от бота: из неё страница узнает ключ ведущего и проверит подпись.",
     twoHosts: "Осторожно: в этой ссылке другой ключ ведущего, не тот, что в обещании или под твоей ролью. Открывай только ссылки от бота. Если её прислал бот, скажи группе: у ведущего два ключа.",
@@ -57,11 +61,11 @@ async function draw() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   $("lang").textContent = t("other");
-  $("memoNote").textContent = note ? `${t(note[0])}${note[1]}. ${t("hostKey", { k: note[2].slice(0, 16) })}` : "";
+  $("memoNote").textContent = note ? `${t(note[0])}${note[1]}. ${t("hostKey", { k: note[2].slice(0, 32) })}` : "";
   const key = stored(KEY), role = stored(ROLE), table = Play.table(location.hash), bill = Play.bill(location.hash);
   const mine = table && role && table.game === role.g, promised = role && key?.promise?.g === role.g ? key.promise.h : null;
   // Anybody can post a link, so its host key is trusted only if that key signed the role. A promise read earlier names the key too.
-  if (mine && !role.host && (promised || table.host) === table.host && await ShieldedMafia.signed(role.memo, table.host)) {
+  if (mine && !role.host && role.k === key?.public.slice(0, 32) && (promised || table.host) === table.host && await ShieldedMafia.signed(role.memo, table.host)) {
     save(ROLE, Object.assign(role, { host: table.host }));
     save(KEY, Object.assign(key, { game: role.g })); // only a proven role uses the key up
   }
@@ -80,7 +84,7 @@ async function draw() {
   const host = role.host || promised || (mine ? table.host : null);
   const doubt = await Play.doubt(role.memo, role, key, host) || (mine && table.host !== host ? "twoHosts" : null);
   problem("doubt", doubt);
-  $("hostKey").textContent = host ? t("hostKey", { k: host.slice(0, 16) }) : "";
+  $("hostKey").textContent = host ? t("hostKey", { k: host.slice(0, 32) }) : t("unchecked");
   $("answers").replaceChildren(...Object.entries(role.answers || {}).map(([p, f]) => {
     const li = document.createElement("li");
     li.textContent = t(!f ? "answerNone" : f[1] ? "answerBad" : "answerGood", { n: p.slice(1), s: f && f[0] });
@@ -100,12 +104,13 @@ async function draw() {
     return b;
   }));
   $("send").hidden = !choice;
-  if (choice) { $("open").href = choice.link; $("qr").innerHTML = QR.svg(choice.link); }
+  if (choice) { $("open").href = choice.link; $("rawAddress").textContent = role.b; $("rawMemo").textContent = choice.memo; $("qr").innerHTML = QR.svg(choice.link); }
 }
 async function choose(target, key, role, table) {
   const n = (key.n || 0) + 1; // every choice gets a higher number, and the highest one counts
   save(KEY, { ...key, n });
-  choice = { target, link: Play.link(role.b, await Play.ballot(key.secret, role.g, table.phase, target, n)) };
+  const memo = await Play.ballot(key.secret, role.g, table.phase, target, n);
+  choice = { target, memo, link: Play.link(role.b, memo) };
   draw();
 }
 $("lang").onclick = () => { lang = lang === "ru" ? "en" : "ru"; save("sm-lang", lang); draw(); };
@@ -118,6 +123,8 @@ $("make").onclick = async () => {
 };
 $("copyJoin").onclick = async () => { await navigator.clipboard.writeText($("joinOut").textContent); flash($("copyJoin"), "copy"); };
 $("copyVote").onclick = async () => { await navigator.clipboard.writeText($("open").href); flash($("copyVote"), "copyLink"); };
+$("copyAddress").onclick = async () => { await navigator.clipboard.writeText($("rawAddress").textContent); flash($("copyAddress"), "copyAddress"); };
+$("copyMemo").onclick = async () => { await navigator.clipboard.writeText($("rawMemo").textContent); flash($("copyMemo"), "copyMemo"); };
 $("copyPay").onclick = async () => { await navigator.clipboard.writeText($("payOpen").href); flash($("copyPay"), "copyLink"); };
 $("read").onclick = async () => {
   const memo = $("memo").value.trim(), d = Play.read(memo), key = stored(KEY), role = stored(ROLE), table = Play.table(location.hash);
@@ -125,7 +132,7 @@ $("read").onclick = async () => {
   const host = role?.g === d?.g && role?.host || promised || (table?.game === d?.g && table?.host);
   let wrong = null;
   if (!d) wrong = "badMemo";
-  else if (d.t === "C") wrong = await ShieldedMafia.signed(memo, host || d.h) ? null : "forged";
+  else if (d.t === "C") wrong = await ShieldedMafia.signed(memo, d.h) ? null : "forged"; // a promise names its own key, a link can't judge it
   else if (!key) wrong = "noKey";
   else if (d.t === "R") wrong = key.game && key.game !== d.g ? "usedKey" // without a promise draw() checks who signed it
     : promised && !await ShieldedMafia.signed(memo, promised) ? "forged" : null;
@@ -135,13 +142,21 @@ $("read").onclick = async () => {
   else wrong = await ShieldedMafia.signed(memo, host) ? null : "forged";
   // The first memo is kept. A second, different one with the same signature means two stories.
   const before = !wrong && d.g === role?.g && (d.t === "R" ? role.memo : d.t === "I" ? role.memos?.[d.p] : null);
-  if (!wrong && d.t === "I" && +d.p[1] > Math.max(table?.game === d.g ? table.phase[1] : 0, role.night || 0)) wrong = "noNight";
+  if (!wrong && d.t === "I" && +d.p[1] > Math.max(table?.game === d.g && table.host === host ? table.phase[1] : 0, role.night || 0)) wrong = "noNight";
   else if (before && before !== memo) wrong = !host ? "noHost" : !await ShieldedMafia.signed(memo, host) ? "forged"
     : await ShieldedMafia.signed(before, host) ? "twoStories" : null;
-  problem("memoError", wrong); note = null;
+  // Every memo that only a host could have written is kept, so the audit page can check it later.
+  let extra = role?.g === d?.g && role?.extra || [], warn = null;
+  if (wrong === "twoStories" && !extra.includes(memo)) save(ROLE, { ...role, extra: [...extra, memo] });
+  if (!wrong && d.t === "R" && before && before !== memo && role.k === d.k) { extra = [...extra, before]; warn = "replaced"; }
+  if (!wrong && d.t === "C") {
+    note = ["promise", d.c, d.h];
+    if (key && !(role?.g === d.g && role.host)) save(KEY, { ...key, promise: { g: d.g, h: d.h } }); // until a role is proven, the newest promise counts
+    if ((role?.g === d.g && role.host || table?.game === d.g && table.host || d.h) !== d.h) warn = "twoHosts";
+  } else note = null;
+  problem("memoError", wrong || warn);
   if (wrong) return draw();
-  if (d.t === "C") { note = ["promise", d.c, d.h]; if (key) save(KEY, { ...key, promise: { g: d.g, h: d.h } }); }
-  if (d.t === "R" && before !== memo) { save(ROLE, { ...d, memo, host: null, answers: {} }); choice = null; }
+  if (d.t === "R" && before !== memo) { save(ROLE, { ...d, memo, host: null, answers: {}, extra }); choice = null; }
   if (d.t === "I") save(ROLE, { ...role, answers: { ...role.answers, [d.p]: d.f }, memos: { ...role.memos, [d.p]: memo } });
   $("memo").value = ""; draw();
 };

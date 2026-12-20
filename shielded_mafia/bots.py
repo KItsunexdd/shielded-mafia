@@ -54,7 +54,16 @@ class Bot:
         return self.rng.choice(others)
 
     def accuse(self, alive):
+        """A detective names the mafia it has found. The mafia sometimes makes the same claim up,
+        because a claim that is always true would give both cards away."""
+        if self.card["role"] == "mafia" and self.rng.random() < 0.35:
+            return self.rng.choice([s for s in sorted(alive) if s != self.seat])
         return next((s for s, bad in self.known.items() if bad and s in alive), None)
+
+    def believe(self, claims):
+        """Whom to vote out: what I know comes first, then one of the claims others made."""
+        heard = [s for seat, s in sorted(claims.items()) if seat != self.seat and s != self.seat]
+        return claims.get(self.seat) or (self.rng.choice(heard) if heard else None)
 
     def act(self, phase, alive, accused=None):
         target = self.choose(phase, alive, accused)

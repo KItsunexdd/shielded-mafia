@@ -27,6 +27,7 @@ button.main,a.go{background:var(--ink);color:var(--bg)}
 button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1c1b19}
 .out{overflow-wrap:anywhere;font:14px/1.45 ui-monospace,monospace;background:var(--bg);padding:10px;border-radius:6px;margin-top:12px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;padding:10px 0}details button{margin-top:8px}
 .error{color:var(--bad);font-weight:600;margin:10px 0 0}
 .role{font:600 26px/1.2 ui-serif,Georgia,serif;margin:0 0 4px;color:var(--ink)}
 .home a{color:inherit;font:600 16px ui-serif,Georgia,serif}
@@ -75,6 +76,9 @@ button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:
     <div id="qr"></div><p data-t="scan" style="margin-top:8px"></p>
     <p data-t="sendText" style="margin-top:12px"></p>
     <p data-t="browserHint" class="small"></p>
+    <details><summary data-t="manual"></summary><p data-t="manualText" style="margin-top:10px"></p>
+      <div class="out" id="rawAddress"></div><button id="copyAddress" data-t="copyAddress"></button>
+      <div class="out" id="rawMemo"></div><button id="copyMemo" data-t="copyMemo"></button></details>
   </div>
   <p id="wait" data-t="wait" hidden></p>
 </section>
