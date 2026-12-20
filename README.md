@@ -37,8 +37,8 @@ What each Zcash feature does is in section 3, what the audit can't prove is in s
 
 | Part | State |
 |---|---|
-| Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played three times, section 6 |
-| Audit from the chain, with a new watch-only wallet that gets only the published key | Passed for all three |
+| Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played five times, section 6 |
+| Audit from the chain, with a new watch-only wallet that gets only the published key | Passed for all five |
 | Browser game against scripted players and a host that may cheat | Works. The host always cheats in your first game and in about half of the later ones. The **network is simulated**; hashes, signatures and the audit are real |
 | Telegram table for live players | A whole game rehearsed on testnet with real wallets and a stand-in chat. The real bot runs, but no group of people has played in it yet |
 | AI players sold for TAZ, running on Overpay inference | One whole game, with five real Overpay orders. The buyer was our own test wallet |
@@ -214,7 +214,7 @@ Three more bugs appeared only on the real network; the [decision log](docs/decis
 
 ### Evidence on testnet
 
-Three complete games are on chain. Open any of them in the browser audit, or look up the transactions at [testnet.zecblock.com](https://testnet.zecblock.com): a stranger sees only that something shielded happened. To rebuild a game from the chain without trusting our files, give its file to the `audit` command (section 5).
+Five complete games are on chain. Open any of them in the browser audit, or look up the transactions at [testnet.zecblock.com](https://testnet.zecblock.com): a stranger sees only that something shielded happened. To rebuild a game from the chain without trusting our files, give its file to the `audit` command (section 5).
 
 **The first game** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#real)). Game `4ceda676`, 19 December 2026, six scripted players, 17 shielded transactions, blocks 4762736 to 4762770.
 
@@ -256,6 +256,21 @@ Three complete games are on chain. Open any of them in the browser audit, or loo
 
 </details>
 
+**The newest rehearsal** ([open](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest)). Game `3fe4aae9`, 20 December 2026, 30 transactions, blocks 4763956 to 4764042: two nights, two days, 23 of 23 checks passed. Played like the rehearsal above, after the last protocol fix, with new addresses for every seat. Each memo the two players held was also compared with the opened wallet.
+
+<details><summary>Transactions to look up</summary>
+
+| Step | Block | Transaction |
+|---|---|---|
+| The host's promise | 4763956 | `997d1ca5a7de06105f37570c906ca293d903ca078cc9c57d34039fa3f9e982cb` |
+| Six roles in one transaction | 4763964 | `78739cd3f4b3475525340992dd6bf9000ed99d9aaeaabb2cadf7576469dda545` |
+| A ballot paid from a player's own wallet | 4763994 | `4ddbf9be44a03499740630ef1ea849f21e10178c834eebad35d6a18e6431f443` |
+| Result | 4764042 | `a7debf830af6219b89022a32832156c3dd6fc270cf03164dca409c93b4b51a2b` |
+
+</details>
+
+**The longest game.** Game `6f14e1f7`, six scripted players, four nights and three days, 44 transactions, blocks 4763804 to 4763892, 31 of 31 checks passed. Its file is [`examples/long-game.json`](examples/long-game.json).
+
 ## 7. Limitations
 
 **Incomplete:** no group of people has played a live table yet, and phone wallets are not tried. AI players learned to read the chat after the recorded AI game; that part is covered by tests only.
@@ -269,7 +284,7 @@ Three complete games are on chain. Open any of them in the browser audit, or loo
 - **A key changed at the very start shows only if the player looks.** The player's page warns when the host holds another key for the seat.
 - **Phone wallets stand out.** They pay a different fee from our scripted players, so an outsider may tell people from scripts, though not the mafia from a citizen.
 - **A player's wallet decides which coins it spends.** Pay ballots from shielded funds only. A wallet that spends transparent coins shows on chain who paid.
-- **The published games reuse the addresses of scripted players.** They were played before scripts got new addresses in every game, so an outsider can see that the same bank ran all three.
+- **The first three published games reuse the addresses of scripted players.** They were played before scripts got new addresses in every game, so an outsider can see that the same bank ran all three.
 - **Anyone can screenshot a role.** No cryptography stops that.
 - **Telegram links a person to an address.** Use a new address for each game, because the reveal makes it public.
 - **The audit scans from 1000 blocks before the game.** A host could hide an older promise in the same wallet, which gains it nothing that a second wallet wouldn't.
