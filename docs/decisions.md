@@ -44,6 +44,13 @@
 | The audit page reads the chain itself | It used to check only a file, so a judge had to install zecd to see anything real. Now it fetches blocks and opens the memos with the published key, in plain JavaScript without libraries |
 | A host that lies on testnet | Tests had caught a liar thousands of times, a real chain never. Now one published game must fail |
 | Sales count what a group paid, not invoices | One payment per invoice lost the money of a second payer and of anybody who opened an old link. Now the group has one address, and owes nothing only when games delivered match coins received |
+| Only the page itself may say that it read the chain | An eighth review uploaded a game file that claimed to be rebuilt from testnet, and the page believed it. Now such a claim in a file is dropped, and both servers must call a transaction too new before the page skips it |
+| A role memo stays provable, and the bot asks people not to show it | Without the signature a host could lie from another wallet and deny it. A card that the player alone could open in any way (a trapdoor commitment to the player's own key) would give both, but it needs a new protocol |
+| An accusation names one lie | "The host cheated" won every time against a host that always cheats, and cost nothing on a lost last day. Now it is about the count, where the player has two columns to compare. Other lies are asked about at the end |
+| By day the mafia's AI believes it is a citizen | People talk AI players into confessing. What the model was never told can't be talked out of it |
+| A line for the table, and one person needed to begin | A group could hold the only table by closing and reopening it, or by starting games of six scripts. Now whoever was told "busy" first is called first |
+| A stranger's card is refused before it is compared | A player could paste a genuine card from somebody else, and the page said that the honest host had signed two stories. Now the card must name the player's own key |
+| Scripted seats are admitted to be the host's | A host that steers four scripts always wins for its friend, and every audit passes. Scripts whose choices follow from the committed secret could be replayed by anybody, but the talk they react to is not on the chain |
 | No betting | Out of scope and against the event rules |
 
 ## Three bugs only a real run could show

@@ -47,7 +47,12 @@ function open(language, store, hash) {
         delete store[k];
       },
     },
-    document: { documentElement: { dataset: {} }, getElementById: id => all[id], querySelectorAll: () => [], createElement: make },
+    document: {
+      documentElement: { dataset: {} },
+      getElementById: id => all[id],
+      querySelectorAll: () => [],
+      createElement: make,
+    },
   });
   for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(web, f), "utf8"), page);
   return all;
@@ -177,6 +182,23 @@ process.on("unhandledRejection", e => {
     JSON.parse(early["shielded-mafia-role"]).role,
     JSON.parse(early["shielded-mafia-key"]).game || "free",
   );
+  // Somebody sends the player a genuine card of their own. The honest host must not look like a liar, in either order.
+  const cards = [],
+    bob = await says("R", { s: 2, role: "mafia", k: "b".repeat(32), b: "utest1other" });
+  for (const order of [
+    [await says("R", { s: 1, role: "citizen", ...R }), bob],
+    [bob, await says("R", { s: 1, role: "citizen", ...R })],
+  ]) {
+    const mine = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) };
+    page = open("en", mine, await link(host, `#g=0badcafe&p=D1&a=1,2,3&h=${host.public}&n=Me,Ada,Bob`));
+    const said = [await read(page, order[0]), await read(page, order[1])];
+    cards.push([...said, JSON.parse(mine["shielded-mafia-role"]).role, page.targets.children.length]);
+  }
+  // The host deals again with the same keys.
+  const twice = open("en", { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) }, ""),
+    later = await P.newKey(),
+    vow = (by, g) => P.seal(by.secret, "C", g, { c: g + "1".repeat(56), r: "2".repeat(64), h: by.public, b: 9, w: 6 });
+  cards.push([await read(twice, await vow(host, "0badcafe")), await read(twice, await vow(later, "0badbeef"))]);
   // The player has read the promise first. A role signed with a second key of the same host is refused, whatever the link says.
   const pinned = [],
     book = { "shielded-mafia-key": JSON.stringify({ address: "utest1x", n: 0, ...key }) };
@@ -309,6 +331,7 @@ process.on("unhandledRejection", e => {
       promises,
       rounds,
       pinned,
+      cards,
       trapped,
       swapped,
       bill: [till.pay.hidden, till.payOpen.href],

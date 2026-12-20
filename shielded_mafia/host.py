@@ -90,7 +90,7 @@ class Host:
                 break
         acts, rejected = protocol.collect(
             self.chain.history(), self.game, self.phase, self.begin, self.end, self.alive, self.keys)
-        for seat, reason in rejected:
+        for seat, reason in dict.fromkeys(rejected):  # said once, however many a player sends
             self.say("ignored", seat=seat, reason=reason)
         if self.phase[0] == "N":
             out, checks = rules.resolve_night(self.seed, self.phase, self.roles, self.alive, acts)

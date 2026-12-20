@@ -6,7 +6,7 @@ EN = {
                  "Players' keys. Is yours right? It is the start of the last word in your /join command.\n{keys}",
     "dealt": "Roles are in the players' shielded memos.",
     "night": "Night {n} is open for blocks {begin}-{end}.\nAlive: {alive}",
-    "day": "Day {n} is open for blocks {begin}-{end}. Talk, then vote.\nAlive: {alive}",
+    "day": "Day {n} is open for blocks {begin}-{end}. Talk, then vote. No ballot counts as a vote for nobody.\nAlive: {alive}",
     "last_call": "{count} of {total} ballots are in blocks. About {blocks} blocks left.",
     "ballot_in": "{phase}: your ballot is in a block and will count.",
     "ballot_missing": "{phase}: your ballot has not arrived yet, about {blocks} blocks are left. Vote here:\n{link}",
@@ -30,13 +30,16 @@ EN = {
             "To take a seat, open {page} and send me the /join command here, in private.\n\n"
             "No group? Send /new right here and play alone against scripts, on the same testnet.",
     "opened": "The table is open. To take a seat, message @{bot} in private.\n"
-              "When everyone is in, send /begin. Scripted players fill the empty seats.",
+              "When everyone is in, send /begin. Scripted players fill the empty seats.\n"
+              "House rule: never show your role memo or a screenshot of it. The host signed it, so it proves your role, and six proofs end the game.",
     "opened_alone": "A table just for you and five scripted players, on Zcash testnet.\n"
                     "1. Open {page}, paste a new address from your testnet wallet and create a key.\n"
                     "2. Send me the /join command it gives you.\n3. Send /begin.",
     "already": "This table is already open.",
     "not_yours": "Only the person who opened the table, or somebody who has a seat, can do that.",
-    "busy": "Another game is running. One host wallet runs one game at a time.",
+    "busy": "Another table is open. I run one at a time and will write here when it is your turn.",
+    "your_turn": "The table is free. Send /new in the next {minutes} minutes and it is yours.",
+    "nobody": "Nobody has a seat yet. At least one person has to /join before /begin.",
     "no_table": "No table is open. Send /new in a group first.",
     "private_only": "Send /join to me in private, not here: your address should not be public.",
     "join_usage": "Open {page}, paste your testnet address and send me the command it gives you.",
@@ -92,7 +95,7 @@ RU = {
                  "Ключи игроков. Твой верный? Это начало последнего слова из команды /join.\n{keys}",
     "dealt": "Роли пришли игрокам тайными сообщениями.",
     "night": "Ночь {n} открыта, блоки {begin}-{end}.\nЖивы: {alive}",
-    "day": "День {n} открыт, блоки {begin}-{end}. Обсуждайте и голосуйте.\nЖивы: {alive}",
+    "day": "День {n} открыт, блоки {begin}-{end}. Обсуждайте и голосуйте. Промолчать значит проголосовать за «никого».\nЖивы: {alive}",
     "last_call": "В блоках уже {count} из {total} голосов. Осталось около {blocks} блоков.",
     "ballot_in": "{phase}: твой голос в блоке, он будет засчитан.",
     "ballot_missing": "{phase}: твоего голоса ещё нет, осталось около {blocks} блоков. Проголосуй здесь:\n{link}",
@@ -116,13 +119,16 @@ RU = {
             "Чтобы сесть за стол, открой {page} и пришли команду /join сюда, в личку.\n\n"
             "Нет группы? Отправь /new прямо сюда и играй один против скриптов, в том же тестнете.",
     "opened": "Стол открыт. Чтобы сесть, напиши @{bot} в личку.\n"
-              "Когда все соберутся, отправьте /begin. Пустые места займут игроки-скрипты.",
+              "Когда все соберутся, отправьте /begin. Пустые места займут игроки-скрипты.\n"
+              "Правило стола: не показывай письмо с ролью и его скриншот. Его подписал ведущий, поэтому оно доказывает роль, а шесть доказательств заканчивают игру.",
     "opened_alone": "Стол для тебя и пяти игроков-скриптов, в тестнете Zcash.\n"
                     "1. Открой {page}, вставь новый адрес из тестового кошелька и создай ключ.\n"
                     "2. Пришли мне команду /join, которую даст страница.\n3. Отправь /begin.",
     "already": "Стол уже открыт.",
     "not_yours": "Это может сделать только тот, кто открыл стол или уже занял место.",
-    "busy": "Уже идёт другая игра. Один кошелёк ведущего ведёт одну игру.",
+    "busy": "Открыт другой стол. Я веду по одному и напишу сюда, когда подойдёт ваша очередь.",
+    "your_turn": "Стол свободен. Отправьте /new в ближайшие {minutes} минут, и он ваш.",
+    "nobody": "За столом пока никого. Перед /begin хотя бы один человек должен сделать /join.",
     "no_table": "Стол не открыт. Сначала отправьте /new в группе.",
     "private_only": "Отправь /join мне в личку, а не сюда: адрес не стоит показывать всем.",
     "join_usage": "Открой {page}, вставь тестовый адрес и пришли мне команду, которую даст страница.",

@@ -190,10 +190,13 @@
       } else {
         out = M.dayResult(this.alive, acts);
         counts = tally([...this.alive].map(s => acts[s] || 0));
-        if (this.cheat === "vote" && !this.tricked) {
+        // Half of the time it waits for the second day, but never past a vote that ends the game.
+        const last = this.phase !== "D1" || this.roles[out] === "mafia";
+        if (this.cheat === "vote" && !this.tricked && (last || Math.random() < 0.5)) {
           // announce somebody the table did not choose
-          const fakes = [...this.alive]
-            .filter(s => s !== out && s !== this.favourite && this.roles[s] !== "mafia")
+          const innocent = [...this.alive].filter(s => s !== out && this.roles[s] !== "mafia"),
+            spared = innocent.filter(s => s !== this.favourite); // the human stays in the game if somebody else can go
+          const fakes = (spared.length ? spared : innocent)
             .map(s => frame(counts, s))
             .sort((a, b) => a.moved - b.moved);
           const fake = fakes[0];
@@ -311,7 +314,8 @@
       if (role === "mafia") {
         const threat = this.claims.findLast(c => c.about === s && c.mafia && c.checked && others.includes(c.by));
         if (threat && this.rng() < 0.6) return { by: s, about: threat.by, mafia: true, checked: true };
-        if (this.rng() < 0.2) return { by: s, about: this.pick(others), mafia: true, checked: true };
+        // It plays the detective both ways, so a "clean" proves nothing about who says it.
+        if (this.rng() < 0.2) return { by: s, about: this.pick(others), mafia: this.rng() < 0.5, checked: true };
       }
       return this.rng() < 0.95 || others.length < 3 ? this.grudge(s, this.suspect(s)) : null;
     }

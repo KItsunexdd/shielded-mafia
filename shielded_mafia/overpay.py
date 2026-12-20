@@ -6,6 +6,7 @@ answers and the public history. Overpay and its model provider see that prompt.
 import http.client
 import json
 import pathlib
+import re
 import time
 import urllib.error
 import urllib.request
@@ -102,7 +103,7 @@ def parse(text, allowed):
     if type(vote) is not int or vote not in allowed:
         raise ValueError("illegal vote")
     speech = data.get("say")
-    speech = " ".join(speech.split())[:200] if isinstance(speech, str) else ""
+    speech = " ".join(w for w in speech.split() if not re.search(r"://|^[@/]|\bt\.me\b|\.\w{2,}/", w))[:200] if isinstance(speech, str) else ""
     return vote, speech
 
 
@@ -115,7 +116,9 @@ class AiBot(Bot):
         self.history, self.speeches, self.fallbacks, self.thoughts, self.plan = [], [], 0, 0, {}
 
     def prompt(self, phase, alive):
-        know = [f"You are seat {self.seat}. Your role is {self.card['role']}."]
+        # By day the mafia's AI is told that it is a citizen. What it doesn't know, nobody can talk it into saying.
+        role = "citizen" if phase[0] == "D" and self.card["role"] == "mafia" else self.card["role"]
+        know = [f"You are seat {self.seat}. Your role is {role}."]
         know += [f"You checked seat {s}: {'mafia' if bad else 'not mafia'}." for s, bad in self.known.items()]
         task = {"mafia": "Choose a victim.", "detective": "Choose whom to check."}[self.card["role"]] \
             if phase[0] == "N" else "Choose whom to vote out, and say one sentence to the table."

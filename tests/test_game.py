@@ -103,6 +103,7 @@ def cheats(data):
     mafia = next(m["s"] for _, m in memos(data, "R") if m["role"] == "mafia")
     other = next(r["address"] for r, m in memos(data, "R") if m["s"] == mafia)
 
+    yield "a guessable secret", forge(lambda d: d["reveal"].update(secret="1"))
     yield "another secret", forge(lambda d: d["reveal"].update(secret="00" * 32))
     yield "another player", forge(lambda d: d["reveal"]["roster"][0].update(a="usim1someoneelse"))
     yield "another player key", forge(lambda d: d["reveal"]["roster"][0].update(
@@ -377,7 +378,8 @@ class Audit(unittest.TestCase):
                 super().start()
                 self.chain.block_hash = real
         self.assertEqual(failures(finished_game(1, Shaky, settle=2)), [])
-        self.assertNotEqual(failures(finished_game(1, Shaky, settle=0)), [])
+        # another block sometimes deals the same cards, so one game is not enough
+        self.assertTrue(any(failures(finished_game(1, Shaky, settle=0)) for _ in range(8)))
         data = finished_game(1, settle=2)  # a role that moves two blocks still comes before the night
         self.assertGreater(memos(data, "P")[0][0]["height"], memos(data, "R")[0][0]["height"] + 2)
 
@@ -611,6 +613,12 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual(lies, 3)  # two contradictions and an answer for a night nobody played
         self.assertEqual([first, second, kept], ["", "", "citizen"])
         self.assertTrue("two different memos" in role and "two different memos" in answer and "has not been played" in future)
+        for (first, second, role, buttons), strange in zip(page["cards"], (1, 0)):
+            said = [first, second]
+            self.assertIn("for another key", said.pop(strange))
+            self.assertEqual((said, role, buttons), ([""], "citizen", 3))
+        self.assertEqual(page["cards"][2][0], "")
+        self.assertIn("started it again", page["cards"][2][1])
         before, after, answer, again, unsure, first, used = page["links"]  # a stranger's link must not turn the page against the host
         self.assertIn("not signed by the host", before)
         self.assertEqual([after, answer], ["", ""])
@@ -693,6 +701,18 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual(seen["changed"], [True, 7])  # the changed bytes are dropped, the other server has the real ones
         self.assertEqual([seen["swapped"], seen["oldFormat"]], [refused, refused])
         self.assertEqual((seen["gap"], seen["silent"][0]), ("the server left out blocks", None))
+        self.assertEqual(seen["newFormatLie"], [True, 7])  # one server can't hide a transaction by calling it too new
+        self.assertEqual(seen["newFormat"], [True, 1, 1])  # both say so: skipped, and the page says how many
+
+    def test_a_file_cannot_claim_that_the_chain_was_read(self):
+        game = json.loads((ROOT / "examples/testnet-game.json").read_text())
+        game["scan"] = {"from": 1, "to": 2, "seen": 999, "found": 24, "unread": 0, "second": True}
+        out = subprocess.run(["node", str(ROOT / "tests/upload.js")], input=json.dumps(game), capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen = json.loads(out.stdout)
+        self.assertIn("This file is consistent", seen["said"])
+        self.assertNotIn("Rebuilt from Zcash testnet", seen["said"])
+        self.assertTrue(seen["rebuild"])
 
     def test_a_stranger_with_the_published_key_cannot_frame_the_host(self):
         net = SimNet()

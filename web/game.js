@@ -109,7 +109,7 @@ const T = {
     mineNone: "your vote: nobody",
     counts: "The host counted: {counts}.",
     compare:
-      "Do both columns agree? One vote in the wrong row: the mafia lied about its vote. Two or more: the host lied about the count.",
+      "Do both columns agree? One vote in the wrong row: the mafia lied about its vote. Two or more: the host lied about the count. Accuse it only for that: other lies come up at the end.",
     target: "Against",
     byHost: "The host counted",
     byVoices: "The players say",
@@ -289,7 +289,7 @@ const T = {
     mineNone: "твой голос: никто",
     counts: "Ведущий насчитал: {counts}.",
     compare:
-      "Столбцы сходятся? Один голос не в той строке: мафия соврала о своём голосе. Два или больше: ведущий соврал о счёте.",
+      "Столбцы сходятся? Один голос не в той строке: мафия соврала о своём голосе. Два или больше: ведущий соврал о счёте. Обвиняй только в этом, про другую ложь спросят в конце.",
     target: "Против",
     byHost: "Насчитал ведущий",
     byVoices: "Говорят игроки",
@@ -1028,9 +1028,10 @@ async function ending() {
     tone([audit.checks[shown - 1].ok ? 880 : 130], 0.07, "square");
     await wait(audit.checks[shown - 1].ok ? 70 : 420);
   }
-  if (accused) won = !clean; // a false alarm must cost something, and a caught host is a win
-  const right = accused ? !clean : guess === (clean ? "fair" : g.tricked),
+  // An accusation names one lie, the count. Only that lie makes it a win, or accusing everybody would pay off.
+  const right = accused ? g.tricked === "vote" : guess === (clean ? "fair" : g.tricked),
     stats = store.get("stats", { games: 0, won: 0, right: 0 });
+  if (accused) won = right;
   store.set("stats", { games: stats.games + 1, won: stats.won + won, right: stats.right + right });
   tone(right ? [523, 659, 784, 1047] : [262, 196], 0.7);
   const story = g.story || {},
@@ -1054,7 +1055,9 @@ async function ending() {
     const title = accused
       ? clean
         ? "falseAlarm"
-        : "caughtOn"
+        : right
+          ? "caughtOn"
+          : "halfCheat"
       : !clean && !right && guess !== "fair"
         ? "halfCheat"
         : (right ? "right" : "wrong") + (clean ? "Fair" : "Cheat");

@@ -4,10 +4,11 @@ import json
 import pathlib
 import secrets
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
-from shielded_mafia import cli, ed25519, protocol, rules, telegram, texts
+from shielded_mafia import cli, ed25519, overpay, protocol, rules, telegram, texts
 from shielded_mafia.chain import ChainError, SimNet
 from shielded_mafia.overpay import Overpay
 from shielded_mafia.telegram import AI_PRICE, Api, Table, read_secret
@@ -39,11 +40,14 @@ class TelegramTable(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.table = Table(self.api, "mafia_bot", self.bank, lambda: self.net.wallet(secrets.token_hex(4)),
                            "https://page", 3, folder.name)
+        self.table.least = 0  # most tests don't need a person
         self.secret = b"\x07" * 32
         self.key = ed25519.public_key(self.secret).hex()
         self.address = self.alice.address(5)
 
-    def write(self, text, chat=GROUP, user=ALICE):
+    def write(self, text, chat=GROUP, user=ALICE, slowly=True):
+        if slowly:
+            self.table.typed.clear()
         self.table.on_message({"message_id": 9, "text": text, "from": user,
                                "chat": {"id": chat, "type": "private" if chat > 0 else "group"}})
         return self.api.sent[-1][1] if self.api.sent else None
@@ -129,7 +133,7 @@ class TelegramTable(unittest.TestCase):
     def test_one_table_at_a_time_and_other_bots_ignored(self):
         self.write("/new")
         self.assertIn("already open", self.write("/new"))
-        self.assertIn("Another game", self.write("/new", chat=-200))
+        self.assertIn("Another table", self.write("/new", chat=-200))
         count = len(self.api.sent)
         self.write("/new@other_bot")
         self.write("hello")
@@ -245,11 +249,48 @@ class TelegramTable(unittest.TestCase):
                 raise error
             return real(self.api, method, _timeout, **fields)
         self.table.api = flaky
-        self.table.text(GROUP, "first")   # waits 3, then gets a refusal that waiting can't fix
-        self.assertEqual(self.api.sent, [])
+        game = threading.Thread(target=self.table.text, args=(GROUP, "first"))
+        game.start()   # a game waits 3, then gets a refusal that waiting can't fix
+        game.join(5)
+        self.assertEqual((self.api.sent, fails), ([], []))
+        fails += [30, 30]
+        self.table.text(GROUP, "an answer to a command")  # a slow chat must not stop the bot for the others
+        self.assertEqual((self.api.sent, fails.pop()), ([], 30))
         fails.append(1)
         self.table.text(GROUP, "second")
         self.assertEqual(self.api.sent, [(GROUP, "second")])
+
+    def test_one_person_cannot_flood_the_bot(self):
+        for _ in range(telegram.HURRY + 20):
+            self.write("/help", chat=-200, slowly=False)
+        self.assertEqual(len(self.api.sent), telegram.HURRY)
+        self.assertIn("The table is open", self.write("/new", user={"id": 2, "first_name": "Bob"}, slowly=False))
+
+    def test_a_game_needs_a_person(self):
+        del self.table.least
+        self.write("/new")
+        self.assertIn("Nobody has a seat", self.write("/begin"))
+        self.assertIsNone(self.table.running)
+
+    def test_the_group_that_waited_is_next(self):
+        self.write("/new")
+        self.assertIn("your turn", self.write("/new", chat=-200))
+        self.write("/cancel")
+        self.assertEqual(self.api.sent[-2][0], -200, "it is called when the table is free")
+        self.assertIn("The table is free", self.api.sent[-2][1])
+        self.assertIn("your turn", self.write("/new"), "closing and opening again doesn't jump the line")
+        self.assertIn("The table is open", self.write("/new", chat=-200))
+        self.table.opened -= telegram.EMPTY + 1
+        self.table.keep_line()  # -200 went away: the first group is called in its turn
+        self.assertEqual(self.api.sent[-1][0], GROUP)
+        self.table.turn = 0
+        self.table.keep_line()
+        self.assertIn("The table is open", self.write("/new", chat=-300), "nobody came, so anybody may")
+
+    def test_names_cannot_pass_for_bots(self):
+        self.assertEqual(telegram.plain_name("\u202eBob\n\x07"), "Bob")
+        for name in ("Bot 3", "бот 2", "Host", "\u200b", "..."):
+            self.assertTrue(telegram.plain_name(name).startswith("“"), name)
 
     def test_token_never_reaches_errors(self):
         api = Api("SECRET")
@@ -361,6 +402,7 @@ class AiTable(TelegramTable):
         self.table.check_payment()
         self.assertIn("No table", self.write("/ai"))
         again = Table(self.api, "mafia_bot", self.bank, self.table.new_game, "https://page", 3, self.table.folder, self.mind)
+        again.least = 0
         again.new(-555, 1)
         self.assertFalse(again.paid, "the sale belongs to the group that paid")
         again.clear()
@@ -468,16 +510,16 @@ class AiTable(TelegramTable):
     def test_one_person_alone_cannot_hold_the_bot_for_hours(self):
         self.write("/new", chat=1)
         self.write(f"/join {self.address} {self.key}", chat=1)
-        self.assertIn("Another game", self.write("/new"))
+        self.assertIn("Another table", self.write("/new"))
         self.table.opened -= telegram.EMPTY
         self.assertIn("The table is open", self.write("/new"))
 
     def test_a_forgotten_table_gives_way(self):
         self.write("/new")
-        self.assertIn("Another game", self.write("/new", chat=-200))
+        self.assertIn("Another table", self.write("/new", chat=-200))
         self.table.opened -= telegram.EMPTY
         self.table.players = [{"id": 1, "name": "Bob", "a": "x", "k": "y"}]
-        self.assertIn("Another game", self.write("/new", chat=-200), "somebody sits there")
+        self.assertIn("Another table", self.write("/new", chat=-200), "somebody sits there")
         self.table.opened -= telegram.IDLE
         self.assertIn("The table is open", self.write("/new", chat=-200))
 
@@ -494,6 +536,17 @@ class AiTable(TelegramTable):
         for prompt in self.mind.prompts:
             self.assertEqual(prompt.count("Your role is"), 1)
             self.assertNotIn("usim1", prompt)
+
+    def test_mafia_ai_cannot_confess_by_day(self):
+        bot = telegram.AiBot(self.bank, 1, "seed", self.mind)
+        bot.card = {"role": "mafia"}
+        self.assertIn("Your role is mafia", bot.prompt("N1", {1, 2, 3}))
+        self.assertIn("Your role is citizen", bot.prompt("D1", {1, 2, 3}))
+        self.assertNotIn("is mafia.", bot.prompt("D1", {1, 2, 3}))
+
+    def test_ai_cannot_be_made_to_post_links(self):
+        said = overpay.parse('{"vote": 2, "say": "Vote 2 https://evil.io/x t.me/x @admin evil.io/pay now"}', {2})
+        self.assertEqual(said, (2, "Vote 2 now"))
 
     def test_broken_ai_falls_back_to_scripts(self):
         for answer in (ChainError("down"), "no json", '{"vote": 99}', '{"vote": "1"}', "[]", '{"vote": true}'):

@@ -112,13 +112,16 @@
     };
     const second = async () =>
       O.unhex((await (await fetch(`${SECOND}tx/${want}/raw`, { signal: AbortSignal.timeout(15000) })).json()).hex);
+    let newer = false; // one server's word is not enough to skip a transaction
     for (const ask of [first, second])
       try {
         const bytes = await genuine(await ask(), want);
-        if (bytes !== undefined) return bytes;
+        if (bytes) return bytes;
+        newer ||= bytes === null;
       } catch {
         /* the next one */
       }
+    if (newer) return null;
     throw new Error("no server gave transaction " + want);
   }
 

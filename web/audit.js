@@ -510,6 +510,7 @@ $("file").onchange = async e => {
   } catch {
     /* shown as unreadable */
   }
+  delete d.scan; // only this page may say that it has read the chain
   load(d);
   e.target.value = "";
 };
@@ -554,7 +555,10 @@ async function start() {
     } catch {
       /* private mode */
     }
-    if (game) return load(game, false, "mine");
+    if (game) {
+      delete game.scan;
+      return load(game, false, "mine");
+    }
   }
   if (!Object.hasOwn(FILES, k) || typeof REAL_GAMES === "undefined") return show();
   await open(k);

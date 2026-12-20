@@ -1,6 +1,6 @@
 # What the audit proves
 
-We attacked our own audit as a dishonest host, eight times. Twenty cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](../tests/test_game.py), those against the player's page in [`tests/page.js`](../tests/page.js)).
+We attacked our own audit as a dishonest host, nine times. Twenty-one cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](../tests/test_game.py), those against the player's page in [`tests/page.js`](../tests/page.js)).
 
 | A dishonest host tries to | What stops it |
 |---|---|
@@ -18,10 +18,12 @@ We attacked our own audit as a dishonest host, eight times. Twenty cheats got th
 | Replay a vote the player has changed | Ballots are numbered and the highest number counts |
 | Pick the voting time after reading the ballots | A phase ends a fixed number of blocks after it was announced |
 | Announce a result the ballots don't give, or a wrong winner | The audit counts the signed ballots again |
-| Prepare several games in one wallet and keep the best | The game wallet may hold only one commitment, as far back as the audit looks (see below). An older promise stays in the players' wallets with the host's signature on it, and the audit page checks the promises you hold |
+| Prepare several games in one wallet and keep the best | The game wallet may hold only one commitment, as far back as the audit looks (see below). An older promise stays in the players' wallets. The player's page says so when the same key is dealt in again, but nobody can prove to others why a host started over |
+| Publish a file that says it was rebuilt from the chain | Only the page itself may say so, after it has read the blocks |
+| Tell the scripted seats how to vote | **Nothing stops this.** The host runs them. Play with people if it matters |
 | Stay silent about a ballot it ignored | Reports list silent seats and every ballot that didn't count, with the reason |
 | Stop the game before the reveal | The audit says the game is unfinished. Our Telegram host opens its books after a crash too, and the file can be checked up to that point |
-| Post a voting link with swapped names, a missing player or the wrong round | The host signs every link, so nobody else can edit one. The page shows the round, refuses an unsigned link, and a false link that the host did sign is proof against it |
+| Post a voting link with swapped names, a missing player or the wrong round | The host signs every link, so nobody else can edit one. The page shows the round, refuses an unsigned link, and a false link that the host did sign is proof against it: compare the link with the signed phase memo. The audit doesn't read links by itself |
 | Keep the voting link from one player, so that they miss the round | Every phase also starts with a signed memo to each player's wallet. Pasted into the player's page, it is enough to vote |
 | Let a friend vote before the vote is announced, in a game with very short votes | A ballot mined before the announcement doesn't count. The promise fixes the length of every vote, and the bot and the page show it before the deal |
 

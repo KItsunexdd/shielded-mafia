@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import traceback
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,6 +31,8 @@ from .texts import event, phase_name, say
 AI_PRICE = 0.005  # TAZ per game
 IDLE = 2 * 3600  # an open table that nobody starts gives way to another group after this many seconds
 EMPTY = 15 * 60  # the same for a table where nobody has sat down
+TURN = 10 * 60  # how long a free table is kept for the group that was told "busy" first
+HURRY = 15  # commands a minute from one person; the rest are ignored
 
 
 class Api:
@@ -71,13 +74,15 @@ class Api:
 
 class Table:
     """One table at a time. `new_game()` returns a fresh host wallet, `bank` plays the bots."""
+    least = 1  # people needed to begin: six scripts playing each other would only keep the bot busy
 
     def __init__(self, api, username, bank, new_game, page, window, folder, overpay=None,
                  retire=lambda table: None, settle=0):
         self.api, self.username, self.bank, self.new_game = api, username, bank, new_game
         self.page, self.window, self.folder = page.rstrip("/"), window, pathlib.Path(folder)
         self.lock = threading.Lock()
-        self.langs, self.patience = {}, 1
+        self.langs, self.patience, self.sells = {}, 1, (0, False)
+        self.line, self.turn, self.typed = [], 0, {}
         self.retire, self.settle, self.overpay = retire, settle, overpay
         self.used = {p["k"] for f in self.folder.glob("game-*.json") for p in json.loads(f.read_text())["reveal"].get("roster", [])}
         # {chat: {"index": its address, "games": how many were delivered}}. Everything a group ever paid
@@ -109,10 +114,40 @@ class Table:
             log.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "game": game, "delivered": delivered, **receipt}) + "\n")
 
     def clear(self):
+        if self.line:
+            self.next_group()
         self.chat, self.players, self.running, self.link = None, [], None, None
         self.paid, self.offered, self.part, self.owner = False, False, 0, None
+        self.warned = False  # "a payment may be on its way" is said once, or a bystander could hold the table with /ai
         self.later = False  # paid, but Overpay can't deliver today
         self.speakers, self.talk = {}, []  # only at tables with AI players, see run()
+
+    def next_group(self):
+        """Whoever was told "busy" first may open the next table, so one group can't keep the bot by reopening."""
+        self.turn = time.time() + TURN
+        self.send(self.line[0], "your_turn", minutes=TURN // 60)
+
+    def keep_line(self):
+        with self.lock:
+            if self.line and not self.running:
+                if self.chat is None and time.time() > self.turn:
+                    self.line.pop(0)
+                    if self.line:
+                        self.next_group()
+                elif self.chat is not None and time.time() - self.opened > self.waits():
+                    self.clear()
+
+    def wait_in_line(self, chat):
+        if chat not in self.line and len(self.line) < 20:
+            self.line.append(chat)
+        self.send(chat, "busy")
+
+    def hurried(self, user):
+        """One person typing without a pause must not slow the bot down for the others."""
+        now = time.time()
+        self.typed = {u: times for u, times in self.typed.items() if times[-1] > now - 60}
+        times = self.typed[user] = [t for t in self.typed.get(user, []) if t > now - 60][-HURRY:] + [now]
+        return len(times) > HURRY
 
     def send(self, chat, key, **values):
         self.text(chat, say(self.lang(chat), key, **values))
@@ -124,7 +159,8 @@ class Table:
             except ChainError as error:  # losing one message must not stop a game
                 print(error, file=sys.stderr)
                 pause = getattr(error, "wait", 2)
-                if pause is None or attempt == 3:
+                # Only the game waits for a slow chat. Commands are answered by one thread for everybody.
+                if pause is None or attempt == 3 or threading.current_thread() is threading.main_thread() and (attempt or pause > 2):
                     return
                 time.sleep(min(pause, 60) * self.patience)
 
@@ -144,7 +180,7 @@ class Table:
             return
         words = text.split()
         command, _, addressee = words[0][1:].partition("@")
-        if addressee and addressee.lower() != self.username.lower():
+        if addressee and addressee.lower() != self.username.lower() or self.hurried(user.get("id")):
             return
         here, private = chat["id"], chat["type"] == "private"
         self.langs.setdefault(here, self.lang(here, user))
@@ -166,7 +202,9 @@ class Table:
             elif command in ("new", "begin", "cancel", "ai"):  # in private too: a table for one, against scripts
                 getattr(self, command)(here, user.get("id"))
             elif command == "status":
-                sells = self.overpay is not None and self.overpay.ready()
+                if time.time() - self.sells[0] > 60:  # asking Overpay takes a request
+                    self.sells = time.time(), self.overpay is not None and self.overpay.ready()
+                sells = self.sells[1]
                 self.send(here, "status", table=say(self.lang(here), "status_busy" if self.running or self.chat not in (None, here) else "status_free"),
                           ai=say(self.lang(here), "status_ai", price=AI_PRICE, games=max(0, self.owed(here)[0]))
                           if sells else say(self.lang(here), "ai_off"))
@@ -181,13 +219,23 @@ class Table:
         """Anybody in a group can type a command. Only the table's own people may start or close it."""
         return user != self.owner and all(p["id"] != user for p in self.players)
 
+    def waits(self):
+        return IDLE if self.players and not (self.chat or 0) > 0 else EMPTY  # one person alone can't hold the bot for hours
+
     def new(self, chat, user=None):
-        waits = IDLE if self.players and not (self.chat or 0) > 0 else EMPTY  # one person alone can't hold the bot for hours
-        if self.running or self.chat not in (None, chat) and time.time() - self.opened < waits:
-            return self.send(chat, "busy")
+        if self.running or self.chat not in (None, chat) and time.time() - self.opened < self.waits():
+            return self.wait_in_line(chat)
         if self.chat == chat:
             return self.send(chat, "already")
+        if self.line and chat != self.line[0]:
+            if self.chat is not None:  # it idled too long
+                self.clear()
+            if time.time() < self.turn:
+                return self.wait_in_line(chat)
+        self.line = [c for c in self.line if c != chat]
+        line, self.line = self.line, []  # nobody is called while a table opens
         self.clear()
+        self.line = line
         self.chat, self.owner, self.opened = chat, user, time.time()
         self.send(chat, "opened_alone", page=f"{self.page}/play.html") if chat == user else self.send(chat, "opened", bot=self.username)
         self.check_sale()
@@ -211,7 +259,7 @@ class Table:
         if str(chat) not in self.sales:  # an address per group tells us who paid
             self.sales[str(chat)] = {"index": 10**6 + secrets.randbelow(10**9), "games": 0}
             self.save_sales()
-        self.offered = True
+        self.offered = not self.warned
         address = self.bank.address(self.sales[str(chat)]["index"])
         self.send(chat, "ai_offer", price=AI_PRICE, link=f"zcash:{address}?amount={AI_PRICE}",
                   page=f"{self.page}/play.html#pay={address}&amount={AI_PRICE}")
@@ -261,7 +309,9 @@ class Table:
             return self.send(chat, "used_key", page=f"{self.page}/play.html")
         if any(receiver == p["a"] or key == p["k"] for p in others):
             return self.send(chat, "twice")
-        name = (user.get("first_name") or "?")[:32]
+        name = plain_name(user.get("first_name") or "?")
+        if any(p["name"] == name for p in others):  # two Claras: somebody's second account or a namesake
+            name = f"{name} ({len(others) + 1})"
         again = len(others) < len(self.players)
         self.players = [*others, {"id": user["id"], "name": name, "a": receiver, "k": key}]
         self.send(chat, "joined", name=name)
@@ -276,12 +326,14 @@ class Table:
             return self.send(chat, "busy")
         if self.stranger(user):
             return self.send(chat, "not_yours")
+        if len(self.players) < self.least:
+            return self.send(chat, "nobody")
         self.check_sale()
         if self.paid and not self.later and not self.overpay.ready():  # the payment waits for a day when we can deliver
             self.later = True
             return self.send(chat, "ai_later")
         if self.offered and not self.paid:  # a payment may be on its way
-            self.offered = False
+            self.offered, self.warned = False, True
             return self.send(chat, "ai_wait")
         self.send(chat, "starting")
         self.running = threading.Thread(target=self.run, args=(chat, list(self.players), self.paid and not self.later), daemon=True)
@@ -406,6 +458,14 @@ class Table:
             self.open_books(kept, table)
 
 
+def plain_name(name):
+    """A name can't hide, turn the line around or pass for a bot or the host."""
+    name = " ".join("".join(c for c in name if unicodedata.category(c)[0] != "C").split())[:32]
+    if re.match(r"(bot|ai|host|бот|ии|ведущий)\b", name, re.I) or not re.search(r"\w", name):
+        name = f"“{name}”"
+    return name
+
+
 def recent(talk, each=3):
     """The newest lines of every speaker, in order, so that nobody can drown out the others."""
     kept, count = [], {}
@@ -445,6 +505,7 @@ def serve(page, window):
                 if "message" in update:
                     table.on_message(update["message"])
             table.check_payment()
+            table.keep_line()
         except KeyboardInterrupt:
             return 0
         except Exception as error:  # a broken update or network must not take the host down mid-game

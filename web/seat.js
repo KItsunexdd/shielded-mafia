@@ -31,6 +31,10 @@ const TEXT = {
     copyAddress: "Copy address",
     copyMemo: "Copy memo",
     otherGame: "This memo belongs to another game.",
+    otherCard:
+      "This card is for another key, not yours. If somebody gave it to you, ignore it. If it came to your own wallet, the host has swapped your key: keep the memo and tell the group before anybody votes.",
+    dealtBefore:
+      "You already had a promise for another game with this key. If this is the same table, the host has started it again, maybe because it didn't like the cards. Ask why.",
     usedKey: "Your key was used in another game. Create a new one, so old votes can't be replayed.",
     spent:
       "This key belongs to the game whose role you have read. Keep it until that game ends. For the next game, create a new one.",
@@ -115,6 +119,10 @@ const TEXT = {
     copyAddress: "Скопировать адрес",
     copyMemo: "Скопировать сообщение",
     otherGame: "Это сообщение из другой игры.",
+    otherCard:
+      "Эта карта для другого ключа, не для твоего. Если её тебе кто-то прислал, не обращай внимания. Если она пришла на твой кошелёк, ведущий подменил твой ключ: сохрани сообщение и скажи группе до голосования.",
+    dealtBefore:
+      "С этим ключом у тебя уже было обещание другой игры. Если стол тот же, ведущий начал заново, возможно, из-за неудобной раздачи. Спроси почему.",
     usedKey: "Твой ключ уже был в другой игре. Создай новый, чтобы никто не повторил старые голоса.",
     spent:
       "Этот ключ от игры, в которой ты уже знаешь свою роль. Не меняй его до конца той игры. Для следующей создай новый.",
@@ -351,9 +359,11 @@ $("read").onclick = async () => {
     wrong =
       key.game && key.game !== d.g
         ? "usedKey" // without a promise draw() checks who signed it
-        : promised && !(await ShieldedMafia.signed(memo, promised))
-          ? "forged"
-          : null;
+        : d.k !== key.public.slice(0, 32)
+          ? "otherCard" // another player's genuine card must not make an honest host look like a liar
+          : promised && !(await ShieldedMafia.signed(memo, promised))
+            ? "forged"
+            : null;
   else if (!role) wrong = "roleFirst";
   else if (d.g !== role.g || (d.t === "I" && d.s !== role.s)) wrong = "otherGame";
   else if (!host) wrong = "noHost";
@@ -391,7 +401,8 @@ $("read").onclick = async () => {
     const old = key?.promise?.g === d.g ? key.promise : null,
       told = [...new Set([...(old?.told || []), memo])]; // all are kept for the audit page
     if (key) save(KEY, { ...key, promise: { g: d.g, h: (role?.g === d.g && role.host) || d.h, told } }); // until a role is proven, the newest one counts
-    if (old && old.h !== d.h) warn = "twoPromises";
+    if (key?.promise && !old && !key.game) warn = "dealtBefore";
+    else if (old && old.h !== d.h) warn = "twoPromises";
     else if (told.length > 1) warn = "twoStories";
     if (((role?.g === d.g && role.host) || (table?.game === d.g && table.host) || d.h) !== d.h) warn = "twoHosts";
   } else note = null;

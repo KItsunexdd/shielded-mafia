@@ -134,7 +134,9 @@ def main(argv=None):
             return sales(pathlib.Path("games/sales.log"))
         if args.command == "verify":
             with open(args.file) as f:
-                return report(json.load(f), args.memo)
+                status = report(json.load(f), args.memo)
+                print("This checks only the file. A ballot left out of it can't be noticed: run `audit` to read the chain.")
+                return status
         if args.command == "telegram":
             from .telegram import serve
             return serve(args.page, args.window)

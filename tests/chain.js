@@ -99,7 +99,7 @@ async function ask(lie) {
   const C = require(chain);
   try {
     const d = await C.rebuild(game.reveal);
-    return [d.scan.second, d.records.length];
+    return [d.scan.second, d.records.length, ...(d.scan.unread ? [d.scan.unread] : [])];
   } catch (e) {
     return e.message.replace(/[0-9a-f]{64}/, "ID");
   }
@@ -119,6 +119,8 @@ async function ask(lie) {
   out.fork = await ask({ fork: 4764000 });
   out.changed = await ask({ bytes: { [roles]: flip(roles) } });
   out.swapped = await ask({ bytes: { [roles]: raws[ballot] }, both: true });
+  out.newFormatLie = await ask({ bytes: { [roles]: "07000000" } });
+  out.newFormat = await ask({ bytes: { [roles]: "07000000" }, both: true });
   out.oldFormat = await ask({ bytes: { [roles]: "04000000" }, both: true });
   out.gap = await ask({ gap: 4763990 });
   out.silent = await ask({ silent: true });

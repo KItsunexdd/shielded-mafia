@@ -1,4 +1,6 @@
 """Replays a finished game from chain records and checks every claim the host made."""
+import re
+
 from . import ed25519, protocol, rules
 
 PLACES = range(1, rules.SEATS + 1)
@@ -55,7 +57,8 @@ def _whole(data):
             return False
         if r["dir"] == "out" and type(r["address"]) is not str:
             return False
-    return all(type(t) is str for t in texts) and len(data["ballots"]) == rules.SEATS
+    return (all(type(t) is str for t in texts) and len(data["ballots"]) == rules.SEATS
+            and re.fullmatch("[0-9a-f]{64}", reveal["secret"]) is not None)  # a short secret could be guessed during the game
 
 
 def _verify(data, checks, timeline):

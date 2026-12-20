@@ -204,6 +204,7 @@
   // The file comes from a stranger, so look at its shape before trusting any of it.
   const whole = ({ records, reveal, ballots, block_hash }) =>
     ballots.length === 6 &&
+    /^[0-9a-f]{64}$/.test(reveal.secret) && // a short one could be guessed during the game
     [
       reveal.game,
       reveal.secret,

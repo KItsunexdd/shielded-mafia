@@ -16,7 +16,7 @@ No install, no wallet, no account. In English or Russian.
 
 1. **[Catch a host that lied on Zcash testnet](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied-chain).** Your browser reads the blocks, opens the memos with the published viewing key and finds the lie. It takes about ten seconds and needs no wallet. Two independent servers have to agree on every block.
 2. **[Do the same with an honest game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest-chain)** and step through it, vote by vote.
-3. **[Play against a crooked host yourself](https://kitsunexdd.github.io/shielded-mafia/?host=vote)**, on a simulated network. Compare the two columns after the first vote, then accuse it.
+3. **[Play against a crooked host yourself](https://kitsunexdd.github.io/shielded-mafia/?host=vote)**, on a simulated network. Compare the two columns after each vote and accuse it when two votes or more are wrong.
 
 ## The idea in one minute
 
@@ -85,7 +85,7 @@ Ghost Town put Mafia roles into shielded memos before us and plays on mainnet. W
 - **Ballots without a visible sender.** On a transparent chain somebody pays for each ballot, and that account points to the player or to a relay we would have to trust. In Zcash the sender, the receiver and the amount are hidden by the payment itself.
 - **One key that opens everything the host wrote.** With encrypted chat we could publish the messages we like and keep quiet about the rest. The viewing key shows what this wallet sent, also what the host would rather forget. A lie sent from another wallet, or from a rewritten wallet that hides it, carries the host's signature, so the player who got it holds the proof.
 
-The price is time: a phase waits for blocks. On a private server the game would be faster, and nobody could check the host.
+The price is time: a phase waits for blocks. On a private server the game would be faster, but the order of events, the clock and the completeness of the log would be the host's own word.
 
 ### Who can see what
 
@@ -101,12 +101,12 @@ The price is time: a phase waits for blocks. On a private server the game would 
 ### What guarantees what
 
 - **Zcash:** memos are encrypted, records can't be edited later, order and block times are public.
-- **This app:** fair dealing, honest counting and the audit. Players sign ballots with an Ed25519 key that stays in their browser, so the host can't vote for them. The host signs every memo with one key. The promise fixes it and the bot's first message names it, so a player who was told a lie holds proof of it.
+- **This app:** fair dealing, honest counting and the audit. Players sign ballots with an Ed25519 key that stays in their browser, so the host can't vote for them. Scripted and AI seats are run by the host, so their votes are only as honest as it is. The host signs every memo with one key. The promise fixes it and the bot's first message names it, so a player who was told a lie holds proof of it.
 - **Third parties:** we rely on `testnet.zec.rocks` for chain data. Set `ZCASH_SERVER` (for example to `zebra://127.0.0.1:18232`) to use your own node instead. The audit page reads blocks from `zcash-testnet.chainsafe.dev`, computes each transaction's id from its bytes, and checks that CipherScan, a second operator, lists the same shielded transactions in the same blocks. It talks to nobody else.
 
 ### What the audit proves
 
-We attacked our own audit as a dishonest host, eight times. Twenty cheats got through in total: miscounted votes, false roles, two promises, a lie sent from a second wallet, a voting link withheld from one player. Each is now closed and tested.
+We attacked our own audit as a dishonest host, nine times. Twenty-one cheats got through in total: miscounted votes, false roles, two promises, a lie sent from a second wallet, a voting link withheld from one player. Each is now closed and tested.
 
 **[All twenty, what it can't prove, and how the three audits differ](docs/audit.md).** Why we built it this way is in the [decision log](docs/decisions.md).
 
@@ -167,7 +167,7 @@ Add the bot to a group as an admin and send `/new`, or send `/new` to the bot in
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 111 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
+**Expected results:** 122 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
 
 ### Evidence on testnet
 
@@ -204,8 +204,10 @@ Six complete games are on chain. On the [explorer](https://testnet.zecblock.com)
 **Limits of the idea:**
 
 - **The host knows the roles during the game** and could whisper them to a friend. The audit proves the game was run correctly, not that the host kept quiet. Removing this needs mental poker or multi-party computation.
+- **The host plays the scripted and AI seats.** The audit proves that their ballots were counted, not that nobody told them how to vote. In our simulation with two people and four scripts, a host that steers the scripts always makes its friend win. Scripts are for practice and for filling a seat or two; with six people the host has nothing to steer.
 - **The host can stop a game** before the reveal, or prepare several in different wallets and go on with the one it likes. Players hold the promise of an abandoned game, so they notice, but nothing prevents it. A miner who finds the seed block could also discard it.
 - **The audit proves that a game was run correctly, not that it is the game you played.** Compare the promise it shows with the one in your wallet or chat.
+- **A player can prove a role.** The host signs every role memo, so that a lie sent from another wallet can be proven. The same signature lets a citizen show the memo and end all doubt. If all six do it, the mafia has no chance. The bot asks the table not to, as any online Mafia bans screenshots, but nothing enforces it.
 - **A phase waits for blocks.** On testnet the bot's 20-block vote takes about 8 minutes. On mainnet, with 75-second blocks, it would take 25, so a real table there suits a game played over an evening or a few days. A ballot that is mined late doesn't count.
 
 **Privacy:**
@@ -213,7 +215,7 @@ Six complete games are on chain. On the [explorer](https://testnet.zecblock.com)
 - **Telegram links a person to an address,** and the reveal makes addresses public. Use a new address for each game.
 - **The signing key is kept in the browser's storage for this site,** and another page on `kitsunexdd.github.io` could read it. It can sign ballots of one game and can't spend anything. Create a new one for every game; the page and the bot refuse a key they have seen in the last one.
 - **Phone wallets stand out.** They pay a different fee from scripted players, so an outsider may tell people from scripts, though not the mafia from a citizen. Pay ballots from shielded funds only.
-- **The provider of AI seats sees their roles,** and people in the chat may try to talk an AI player into saying its role. An AI seat never sees anybody else's card.
+- **The provider of AI seats sees their roles,** and people in the chat may try to talk an AI player into saying its role. By day the mafia's AI is told that it is a citizen, so it has nothing to confess; a detective still can. An AI seat never sees anybody else's card.
 - **Our first three published games reuse the addresses of scripted players.** Later games don't.
 
 Not audited by professionals. Testnet only.
