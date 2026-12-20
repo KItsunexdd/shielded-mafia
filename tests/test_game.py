@@ -790,6 +790,33 @@ class BrowserAudit(unittest.TestCase):
             with self.subTest(cheat):
                 self.assertEqual(bool(failures(data)), cheat is not None)
 
+    def test_a_human_host_can_fool_the_table_but_not_the_audit(self):
+        script = """const { autoplay, twist } = require(process.argv[1]);
+          const any = list => list[Math.floor(Math.random() * list.length)];
+          const decide = (truth, game) => Math.random() < 0.5 ? truth : {
+            ...truth,
+            answer: Math.random() < 0.5,
+            out: any([...game.alive].filter(s => truth.counts || game.roles[s] !== "mafia")),
+          };
+          (async () => {
+            const games = [];
+            for (let i = 0; i < 24; i++) {
+              const g = await autoplay(null, null, decide);
+              games.push([g.lies.length, g.caught || null, g.transcript()]);
+            }
+            const moves = [[[2, 3], [3, 1], [4, 1]], [[2, 3], [3, 2]], [[2, 4], [0, 1]]].map(c =>
+              [2, 0, 3].map(s => twist(new Map(c), [2, 3, 4, 5, 6], s)?.moved));
+            console.log(JSON.stringify({ games, moves }));
+          })()"""
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web/engine.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen = json.loads(out.stdout)
+        self.assertEqual(seen["moves"], [[0, 1, 2], [0, 1, 1], [0, 2, 3]])
+        for lies, caught, data in seen["games"]:
+            self.assertEqual(bool(failures(data)), lies > 0)  # every lie leaves a trace, an honest host passes
+            self.assertFalse(caught and not lies)
+        self.assertTrue(any(lies for lies, _, _ in seen["games"]))
+
 
 if __name__ == "__main__":
     unittest.main()

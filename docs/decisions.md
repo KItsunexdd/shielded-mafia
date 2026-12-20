@@ -56,6 +56,8 @@
 | The dead keep silent, and signed memos are removed from the chat | A dead detective could still tell everything, with the host's signature as proof. As an admin the bot deletes both. It can't see a screenshot or a private message |
 | Bots forgive a bluff more easily | In simulations a mafia player who claimed "I checked" every day won 0 to 4% of the games, so the best play was to say nothing |
 | Broken games are also made at random | Thousands of damaged transcripts go through both audits, and players who send rubbish sit at honest tables. The two audits have to agree on each, and the honest host has to pass |
+| You can be the crooked host | Reviews agreed that one practice game was enough and nobody came back for a second. Now you play the other side: lying to the table is a puzzle with a score, and losing to the audit is the point of the project. A simulation set the rule: the table forgives one odd vote, never two, so greed gets caught in about a quarter of games |
+| A table for one votes in 12 blocks, not 20 | Nobody else needs the time, and a first visitor waits five minutes instead of eight |
 | No betting | Out of scope and against the event rules |
 
 ## Three bugs only a real run could show

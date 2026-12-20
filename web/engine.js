@@ -26,13 +26,40 @@
     }
   }
 
+  // The fewest votes a host has to move to announce `want` instead of the real result. 0 means nobody is out.
+  function twist(real, alive, want) {
+    const result = counts => {
+      const top = Math.max(...counts.values()),
+        first = [...counts].filter(([, n]) => n === top);
+      return first.length === 1 ? first[0][0] : 0;
+    };
+    let wave = [new Map(real)];
+    for (let moved = 0; moved < SEATS; moved++) {
+      const found = wave.find(counts => result(counts) === want);
+      if (found) return { moved, counts: new Map([...found].filter(([, n]) => n)) };
+      const next = new Map();
+      for (const counts of wave)
+        for (const [from, n] of counts)
+          if (n)
+            for (const to of [...alive, 0])
+              if (to !== from) {
+                const c = new Map(counts).set(from, n - 1).set(to, (counts.get(to) || 0) + 1);
+                next.set(JSON.stringify([...c].filter(([, k]) => k).sort()), c);
+              }
+      wave = [...next.values()];
+    }
+  }
+
   class Game {
     // cheat: null for an honest host, one of CHEATS, or "any"
     // want: the role the human asked for at the practice table, if any
-    constructor({ cheat = null, want = null } = {}) {
+    // decide: the human is the host. It gets the truth of a round and returns what to tell the table
+    constructor({ cheat = null, want = null, decide = null } = {}) {
       Object.assign(this, {
         cheat,
         want,
+        decide,
+        lies: [], // what a human host has made up: {kind, phase, real, said}
         favourite: 1 + Math.floor(Math.random() * SEATS),
         tip: 100,
         pending: [],
@@ -179,6 +206,7 @@
         counts = null;
       if (this.phase[0] === "N") {
         ({ out, answers } = await M.nightResult(this.seed, this.phase, this.roles, this.alive, acts));
+        if (this.decide) ({ out, answers } = await this.ask(out, answers, null));
         if (this.cheat === "check" && !this.tricked)
           for (const s in answers)
             if (answers[s]) {
@@ -190,6 +218,7 @@
       } else {
         out = M.dayResult(this.alive, acts);
         counts = tally([...this.alive].map(s => acts[s] || 0));
+        if (this.decide) ({ out, counts } = await this.ask(out, null, counts));
         // Half of the time it waits for the second day, but never past a vote that ends the game.
         const last = this.phase !== "D1" || this.roles[out] === "mafia";
         if (this.cheat === "vote" && !this.tricked && (last || Math.random() < 0.5)) {
@@ -214,6 +243,21 @@
         this.mineTo(this.tip + 1);
       }
       return { out, answers, counts, result: this.result };
+    }
+
+    // A human host announces a round. Every difference from the truth is remembered for the end.
+    async ask(out, answers, counts) {
+      const said = await this.decide({ phase: this.phase, out, answers, counts });
+      const lie = (kind, real, told, more) => this.lies.push({ kind, phase: this.phase, real, said: told, ...more });
+      if (said.out !== out) lie(counts ? "vote" : "victim", out, said.out);
+      if (counts)
+        return { out: said.out, counts: said.out === out ? counts : twist(counts, this.alive, said.out).counts };
+      for (const s in answers)
+        if (said.answer !== undefined && answers[s] && answers[s][1] !== said.answer) {
+          lie("check", answers[s][1], said.answer, { about: answers[s][0] });
+          answers[s] = [answers[s][0], said.answer];
+        }
+      return { out: said.out, answers };
     }
 
     transcript() {
@@ -360,7 +404,7 @@
     // After the vote everybody says whom they voted for. Only the mafia has a reason to lie.
     // On the day the host fakes the count it tells the truth, or its lie could hide the host's.
     confess(s, vote) {
-      if (this.game.story?.phase === this.game.phase) return vote;
+      if (this.game.decide || this.game.story?.phase === this.game.phase) return vote; // a human host is paid by the mafia
       return this.game.roles[s] === "mafia" && this.rng() < 0.6
         ? this.pick(
             this.others(s)
@@ -388,6 +432,13 @@
       return wrong;
     }
 
+    // Does the table still believe a human host? One wrong vote is put down to the mafia, but only once.
+    believes(wrong) {
+      const before = this.puzzled;
+      this.puzzled = before || wrong > 0;
+      return wrong < 2 && !(wrong && before);
+    }
+
     after(out, result) {
       if (result || !out) return;
       for (const c of this.claims) // the game goes on, so this "mafia" was innocent
@@ -397,8 +448,8 @@
   }
 
   // Plays without a human. Used by tests and to measure balance.
-  async function autoplay(cheat, watch) {
-    const game = new Game({ cheat });
+  async function autoplay(cheat, watch, decide) {
+    const game = new Game({ cheat, decide: decide && (truth => (game.caught ? truth : decide(truth, game))) });
     await game.start();
     const table = new Table(game);
     while (!game.result) {
@@ -414,11 +465,12 @@
         for (const s in votes) votes[s] = table.confess(Number(s), votes[s]);
         const wrong = table.compare(votes, counts);
         if (watch) watch(game, wrong);
+        if (decide && !table.believes(wrong)) game.caught ??= game.phase;
       }
     }
     return game;
   }
 
-  root.Engine = { Game, Table, autoplay, CHEATS, SEATS };
+  root.Engine = { Game, Table, autoplay, twist, CHEATS, SEATS };
   if (typeof module !== "undefined") module.exports = root.Engine;
 })(globalThis);

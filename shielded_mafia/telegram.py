@@ -33,6 +33,7 @@ IDLE = 2 * 3600  # an open table that nobody starts gives way to another group a
 EMPTY = 15 * 60  # the same for a table where nobody has sat down
 TURN = 10 * 60  # how long a free table is kept for the group that was told "busy" first
 GUEST = 10 * 60  # whoever opened the table decides alone for this long; after that any seated player may begin or cancel
+ALONE = 12  # blocks to vote in at a table for one: nobody else needs the time
 HURRY = 15  # commands a minute from one person; the rest are ignored
 
 
@@ -405,7 +406,8 @@ class Table:
                         self.send(live[s]["id"], "ballot_in" if s in data["sent"] else "ballot_missing",
                                   phase=phase_name(lang, data["phase"]), blocks=data["blocks"], link=self.link)
 
-            host = Host(table, [entries[s] for s in sorted(seats)], announce, window=self.window, delay=8,
+            host = Host(table, [entries[s] for s in sorted(seats)], announce, delay=8,
+                        window=self.window if chat < 0 else min(self.window, ALONE),
                         settle=self.settle, keep=keep)
             reveal = play(host, bots, announce, heard=lambda: recent(self.talk))
             data = {"network": "testnet", **verify.transcript(table, reveal)}

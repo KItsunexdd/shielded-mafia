@@ -12,6 +12,7 @@ const T = {
     lead: "Play Mafia against five bots. Then judge the host: did it deal and count honestly? It is bound to a secret before the cards are dealt, so a lie can be proven afterwards.",
     start: "Take a seat",
     crooked: "Face a crooked host",
+    be: "Be the crooked host",
     card: "Your card:",
     cards: { any: "Any", detective: "Detective", mafia: "Mafia" },
     practice:
@@ -28,7 +29,7 @@ const T = {
     chainTitle: "What outsiders see",
     chainText:
       "Every envelope is one shielded transaction: no sender, no amount, no memo. Here the network is simulated, on Zcash it is real.",
-    names: ["Ada", "Boris", "Clara", "Dan", "Emir"],
+    names: ["Ada", "Boris", "Clara", "Dan", "Emir", "Farid"],
     me: "You",
     meToo: "you",
     votedMe: "The table has spoken. You are out.",
@@ -172,6 +173,55 @@ const T = {
     file: "Save this game file",
     mineAudit: "Replay this game in the audit",
     real: "See a real host caught on Zcash testnet",
+    crook: {
+      intro: "You are the host",
+      deal: "{who} is the mafia and has paid you to win. You see every card and every sealed vote.",
+      rules:
+        "At night you can lie to the detective or name another victim. By day you can move votes. One missing vote looks like the mafia's lie. After a second one the table opens your books.",
+      start: "Start the night",
+      night: "The mafia sealed: {who}.",
+      asked: "The detective asked about {who}. The truth: {card}.",
+      noAsk: "The detective is out, so nobody asks.",
+      lied: "You will answer: {card}.",
+      will: "You will announce: {who} is out.",
+      lie: "Lie to the detective",
+      unlie: "Answer the truth",
+      victim: "Name another victim",
+      whom: "Who is out instead?",
+      announce: "Announce it",
+      innocent: "not the mafia",
+      votes: "The signed votes, for your eyes only. What do you announce?",
+      signed: "Signed votes",
+      truth: "The truth: {who}",
+      truthNone: "The truth: nobody",
+      moved: "{who}, moving {k}",
+      movedNone: "Nobody, moving {k}",
+      free: "Move one vote and the table will blame the mafia. Move two and it will blame you.",
+      warned: "The table still remembers one odd vote. One more and it opens your books.",
+      blamed: "One vote doesn't add up. The table blames the mafia, this time.",
+      caught: "Two votes don't add up. The table demands your books!",
+      fine: "Every vote adds up.",
+      on: "Go on",
+      open: "Open the books",
+      won: "You fooled the table. You didn't fool the chain.",
+      cleanWon: "The mafia won, and you never lied.",
+      lost: "The mafia lost. No money for you.",
+      cleanLost: "The mafia lost, but your books are clean.",
+      found: "Day {n}: the table caught you.",
+      why: "You signed every memo, the players signed every vote, and your promise was in a block before the deal. One viewing key shows all of it.",
+      whyClean: "All {n} checks passed. An honest host has nothing to fear from open books.",
+      lies: "Your lies: {n}",
+      failed: "What the audit found: {k} of {n} checks failed",
+      record: "Fewest lies in a game you won: {n}",
+      chain: "The audit replays the game from the signed memos, so one lie breaks later checks too.",
+      again: "Host again",
+      player: "Take a seat instead",
+      did: {
+        vote: "Day {n}. The votes said: {real}. You announced: {said}.",
+        victim: "Night {n}. The mafia sealed: {real}. You announced: {said}.",
+        check: "Night {n}. You lied to the detective about {about}.",
+      },
+    },
     noKeys: "This browser can't make Ed25519 keys. Please use a current version of Chrome, Firefox or Safari.",
     broken: "Something went wrong. Please start a new game.",
   },
@@ -187,6 +237,7 @@ const T = {
     lead: "Сыграй в мафию против пяти ботов. Потом суди ведущего: честно ли он сдал карты и посчитал голоса? Ещё до раздачи он связан своим секретом, поэтому обман можно доказать.",
     start: "Сесть за стол",
     crooked: "Сыграть против жулика",
+    be: "Стать нечестным ведущим",
     card: "Твоя карта:",
     cards: { any: "Любая", detective: "Комиссар", mafia: "Мафия" },
     practice:
@@ -204,7 +255,7 @@ const T = {
     chainTitle: "Что видят посторонние",
     chainText:
       "Каждый конверт это одна защищённая транзакция: ни отправителя, ни суммы, ни сообщения. Здесь сеть имитируется, в Zcash она настоящая.",
-    names: ["Ада", "Борис", "Клара", "Дан", "Эмир"],
+    names: ["Ада", "Борис", "Клара", "Дан", "Эмир", "Фарид"],
     me: "Ты",
     meToo: "ты",
     votedMe: "Стол решил. Ты выбываешь.",
@@ -352,6 +403,55 @@ const T = {
     file: "Сохранить файл игры",
     mineAudit: "Разобрать эту партию на странице проверки",
     real: "Как ведущего поймали в тестнете Zcash",
+    crook: {
+      intro: "Ты ведущий",
+      deal: "Мафия здесь {who}, и она заплатила тебе за победу. Ты видишь все карты и все запечатанные голоса.",
+      rules:
+        "Ночью можно соврать комиссару или назвать другую жертву. Днём можно подменить голоса. Один пропавший голос спишут на ложь мафии. После второго стол откроет твои книги.",
+      start: "Начать ночь",
+      night: "Мафия запечатала: {who}.",
+      asked: "Комиссар проверяет: {who}. На самом деле: {card}.",
+      noAsk: "Комиссар вне игры, спрашивать некому.",
+      lied: "Твой ответ: {card}.",
+      will: "Ты объявишь, что вне игры: {who}.",
+      lie: "Соврать комиссару",
+      unlie: "Ответить правду",
+      victim: "Назвать другую жертву",
+      whom: "Кто выбывает вместо этого?",
+      announce: "Объявить",
+      innocent: "не мафия",
+      votes: "Подписанные голоса видишь только ты. Что объявишь?",
+      signed: "Подписанные голоса",
+      truth: "Правда: {who}",
+      truthNone: "Правда: никто",
+      moved: "{who}, подмена: {k}",
+      movedNone: "Никто, подмена: {k}",
+      free: "Подменишь один голос, и стол обвинит мафию. Подменишь два, и обвинит тебя.",
+      warned: "Стол помнит один странный голос. Ещё один, и он откроет твои книги.",
+      blamed: "Один голос не сходится. На этот раз стол винит мафию.",
+      caught: "Голоса не сходятся. Стол требует открыть книги!",
+      fine: "Все голоса сошлись.",
+      on: "Дальше",
+      open: "Открыть книги",
+      won: "Стол ты обманул. Блокчейн нет.",
+      cleanWon: "Мафия победила, а ты ни разу не соврал.",
+      lost: "Мафия проиграла. Денег не будет.",
+      cleanLost: "Мафия проиграла, зато твои книги чисты.",
+      found: "День {n}: стол тебя поймал.",
+      why: "Каждое сообщение подписано тобой, каждый голос подписан игроком, а обещание попало в блок до раздачи. Один ключ просмотра показывает всё.",
+      whyClean: "Пройдены все проверки: {n}. Честному ведущему открытые книги не страшны.",
+      lies: "Сколько раз ты соврал: {n}",
+      failed: "Что нашла проверка: провалено {k} из {n}",
+      record: "Меньше всего лжи в выигранной партии: {n}",
+      chain: "Проверка переигрывает партию по подписанным сообщениям, поэтому одна ложь ломает и следующие пункты.",
+      again: "Вести ещё раз",
+      player: "Сесть за стол игроком",
+      did: {
+        vote: "День {n}. По голосам: {real}. Ты объявил: {said}.",
+        victim: "Ночь {n}. Мафия запечатала: {real}. Ты объявил: {said}.",
+        check: "Ночь {n}. Комиссару соврали про карту: {about}.",
+      },
+    },
     noKeys: "Этот браузер не умеет создавать ключи Ed25519. Открой страницу в свежем Chrome, Firefox или Safari.",
     broken: "Что-то сломалось. Начни новую игру.",
   },
@@ -434,9 +534,12 @@ let g,
   days,
   hunches,
   told,
+  sealed,
   today,
   stages = [],
-  shownBlocks = 0;
+  shownBlocks = 0,
+  hosting = false, // the human is the host and has no seat
+  caught = 0; // the day the table caught a human host
 let planned = false,
   wanted = "any"; // the card the player asked for on the first screen
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -561,6 +664,7 @@ function drawSeats(choose) {
           b.classList.add("me");
           if (n.known) notes.append(el("small", t(n.known), "role-" + n.known));
         }
+        if (hosting && !stages.includes("B")) notes.append(el("small", t(g.roles[s]), "role-" + g.roles[s]));
         if (gone) {
           b.classList.add("out");
           notes.prepend(el("small", t("out")));
@@ -970,6 +1074,238 @@ function evidence(hashes) {
   return box;
 }
 
+// ---- the human is the host ----
+const c = (key, v) => t("crook." + key, v);
+const plain = (text, fn, main) => {
+  const b = el("button", text, main ? "main" : "");
+  b.onclick = fn;
+  return b;
+};
+const mafiaSeat = () => Number(Object.keys(g.roles).find(s => g.roles[s] === "mafia"));
+
+// The host knows the truth of the night and decides what the table and the detective hear.
+async function hostNight({ out, answers }) {
+  const asked = Object.values(answers).find(Boolean);
+  const told = { out, answer: asked?.[1] };
+  const card = bad => (bad ? t("mafia") : c("innocent"));
+  for (;;) {
+    const next = await new Promise(done => {
+      const build = () => [
+        el("p", c("night", { who: name(out) })),
+        el("p", asked ? c("asked", { who: name(asked[0]), card: card(asked[1]) }) : c("noAsk")),
+        ...(asked && told.answer !== asked[1] ? [el("p", c("lied", { card: card(told.answer) }), "hot")] : []),
+        ...(told.out !== out ? [el("p", c("will", { who: name(told.out) }), "hot")] : []),
+        row(
+          button("crook.announce", () => done("announce"), true),
+          ...(asked
+            ? [
+                button(told.answer === asked[1] ? "crook.lie" : "crook.unlie", () => {
+                  told.answer = !told.answer;
+                  actions(build, true);
+                }),
+              ]
+            : []),
+          button("crook.victim", () => done("victim")),
+        ),
+      ];
+      actions(build);
+    });
+    if (next === "announce") break;
+    const seats = table.living.filter(s => g.roles[s] !== "mafia");
+    told.out = (await choose(() => c("whom"), seats, ["back", 0])) || told.out;
+  }
+  actions(null);
+  return told;
+}
+
+// The signed votes against what the host may announce, and how many votes each lie has to move.
+async function hostDay({ out, counts }, votes) {
+  const others = [...table.living, 0].filter(s => s !== out).map(s => [s, Engine.twist(counts, g.alive, s).moved]);
+  others.sort((a, b) => a[1] - b[1]);
+  const said = await new Promise(done =>
+    actions(() => {
+      const box = el("table", "", "ledger"),
+        head = el("tr");
+      head.append(el("th", t("target")), el("th", c("signed")));
+      box.append(head);
+      for (const [s, n] of [...counts].sort((a, b) => b[1] - a[1])) {
+        const r = el("tr"),
+          faces = Object.keys(votes).filter(v => votes[v] === s);
+        for (const x of [name(s), tokens(n, faces.map(v => mini(names[v])).join(""), "voice-count")]) {
+          const d = el("td");
+          d.append(x);
+          r.append(d);
+        }
+        box.append(r);
+      }
+      return [
+        el("p", c("votes")),
+        box,
+        el("p", c(table.puzzled ? "warned" : "free"), "fine"),
+        row(
+          plain(out ? c("truth", { who: name(out) }) : c("truthNone"), () => done(out), true),
+          ...others.map(([s, k]) => plain(c(s ? "moved" : "movedNone", { who: name(s), k }), () => done(s))),
+        ),
+      ];
+    }),
+  );
+  actions(null);
+  return { out: said };
+}
+
+async function hostPhase() {
+  const phase = await g.open(),
+    night = phase[0] === "N",
+    n = (today = phase.slice(1));
+  document.documentElement.dataset.time = night ? "night" : "day";
+  stage(phase);
+  for (const s in look) look[s] = { claims: look[s].claims };
+  say(night ? "sleep" : "wake");
+  log(0, night ? "night" : "day", { n }, true);
+  tone(night ? [196, 147] : [523, 659], 0.7);
+  drawSeats(null);
+  await wait(900);
+  if (!night && !caught) for (const [s, claim, quiet] of table.talk(table.bots)) await hearFrom(s, claim, quiet);
+  const votes = {};
+  for (const s of table.living) {
+    await g.vote(s, (votes[s] = night ? table.night(s) : table.day(s)));
+    post(s);
+    if (!quick && !fast) await wait(110);
+  }
+  await wait(800);
+  sealed = votes;
+  const { out, answers, counts, result } = await g.close();
+  drawChain();
+  table.learn(answers);
+  table.after(out, result);
+  for (const s in look) look[s].lines = [];
+  const news = night ? (out ? "victim" : "noVictim") : out ? "voted" : "noVote";
+  say(news, { who: who(out) });
+  log(0, news, { who: who(out) }, true);
+  tone(out ? [147, 110] : [330], 0.6, "triangle");
+  drawSeats();
+  await wait(900);
+  if (night || caught) return;
+  const spoken = {},
+    day = { n, counts, spoken };
+  log(0, "counts", { counts: { counts: [...counts].sort((a, b) => b[1] - a[1]) } });
+  for (const s of Object.keys(votes).map(Number)) {
+    const told = (spoken[s] = table.confess(s, votes[s]));
+    const line = [told ? "votedFor" : "votedNone", { who: who(told) }];
+    look[s] = { ...look[s], lines: [line] };
+    log(s, ...line);
+    actions(() => [ledger(day)]);
+    drawSeats();
+    await wait(380);
+  }
+  const wrong = table.compare(spoken, counts),
+    trusted = table.believes(wrong);
+  if (!trusted) caught = Number(n);
+  const verdict = !trusted ? "caught" : wrong ? "blamed" : "fine";
+  say("crook." + verdict);
+  if (wrong) tone(trusted ? [247, 233] : [196, 185, 175], 0.5, "square");
+  await new Promise(done =>
+    actions(() => [
+      ledger(day),
+      el("p", c(verdict), wrong ? "hot" : ""),
+      row(button(trusted ? "crook.on" : "crook.open", done, true)),
+    ]),
+  );
+  actions(null);
+  if (!trusted) fast = true;
+}
+
+async function hostEnding() {
+  document.documentElement.dataset.time = "day";
+  stage("B");
+  for (const s of Object.keys(names).map(Number)) look[s] = { lines: [[g.roles[s], {}, "role-" + g.roles[s]]] };
+  drawSeats(null);
+  fast = false;
+  const won = g.result === "mafia" && !caught,
+    lies = g.lies.length,
+    audit = await ShieldedMafia.verify(g.transcript()),
+    failed = audit.checks.filter(x => !x.ok),
+    best = store.get("crook", null);
+  say(g.result + "Wins");
+  log(0, g.result + "Wins", {}, true);
+  if (won && (best === null || lies < best)) store.set("crook", lies);
+  tone(won ? [523, 659, 784] : [262, 196], 0.7);
+  actions(() => {
+    const box = el("div", "", "ask"),
+      head = el("div", "", won ? "ok" : "bad");
+    head.id = "verdict";
+    if (lies) head.classList.add("cheated");
+    const title = caught ? "found" : won ? (lies ? "won" : "cleanWon") : lies ? "lost" : "cleanLost";
+    const list = (items, cls) => {
+      const ul = el("ul", "", "checks");
+      ul.append(...items.map(x => el("li", x, cls)));
+      return ul;
+    };
+    head.append(
+      picture(hostFace, "culprit"),
+      el("strong", c(title, { n: caught })),
+      el("p", lies ? c("why") : c("whyClean", { n: audit.checks.length })),
+    );
+    const record = store.get("crook", null);
+    box.append(
+      head,
+      ...(lies
+        ? [
+            el("h3", c("lies", { n: lies })),
+            ...g.lies.map(l =>
+              el(
+                "p",
+                c("did." + l.kind, {
+                  n: l.phase.slice(1),
+                  real: middle(l.real),
+                  said: middle(l.said),
+                  about: middle(l.about),
+                }),
+                "hunch",
+              ),
+            ),
+            el("h3", c("failed", { k: failed.length, n: audit.checks.length })),
+            list(
+              failed.map(x => checkName(x.name, lang)),
+              "no",
+            ),
+            ...(failed.length > lies ? [el("p", c("chain"), "hunch")] : []),
+          ]
+        : []),
+      ...(record === null ? [] : [el("p", c("record", { n: record }), "hunch")]),
+      row(
+        button("crook.again", () => begin("host"), true),
+        button("crook.player", () => begin()),
+        ...keepsakes(),
+      ),
+    );
+    return [box];
+  });
+  $("verdict").scrollIntoView({ block: "center", behavior: calm || quick ? "auto" : "smooth" });
+}
+
+// What a finished game can be taken to: the audit page, a real game, a file.
+function keepsakes() {
+  const link = el("a", t("real"), "button");
+  link.href = "audit.html#lied-chain";
+  const save = button("file", () => {
+    const a = el("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(g.transcript(), null, 1)], { type: "application/json" }));
+    a.download = `game-${g.id}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const mine = button("mineAudit", () => {
+    try {
+      sessionStorage.setItem("sm-game", JSON.stringify(g.transcript()));
+      location.href = "audit.html#mine";
+    } catch {
+      save.click();
+    }
+  });
+  return [mine, link, save];
+}
+
 async function ending() {
   document.documentElement.dataset.time = "day";
   stage("B");
@@ -1075,23 +1411,6 @@ async function ending() {
       ...(clean && !accused ? [] : [el("p", t("clue") + t(clue, { ...v, ...mismatch }), "clue")]),
       ...(trick === "role" ? [hashes()] : []),
     );
-    const link = el("a", t("real"), "button");
-    link.href = "audit.html#lied-chain";
-    const mineLink = button("mineAudit", () => {
-      try {
-        sessionStorage.setItem("sm-game", JSON.stringify(g.transcript()));
-        location.href = "audit.html#mine";
-      } catch {
-        save.click();
-      }
-    });
-    const save = button("file", () => {
-      const a = el("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(g.transcript(), null, 1)], { type: "application/json" }));
-      a.download = `game-${g.id}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    });
     const rest = el("details");
     rest.append(
       el("summary", t("passed", { n: audit.checks.filter(c => c.ok).length })),
@@ -1115,9 +1434,7 @@ async function ending() {
       rest,
       row(
         button("again", () => begin(), true),
-        mineLink,
-        link,
-        save,
+        ...keepsakes(),
       ),
     );
     return [box];
@@ -1132,6 +1449,8 @@ async function begin(crooked) {
   scrollTo(0, 0);
   fast = false;
   accused = mismatch = null;
+  hosting = crooked === "host";
+  caught = 0;
   logs = [];
   look = {};
   names = {};
@@ -1142,14 +1461,17 @@ async function begin(crooked) {
   const host = quick || !planned ? new URLSearchParams(location.search).get("host") : null; // ?host=fair|role|vote|check plans one game
   planned = true;
   const first = !store.get("stats", null); // the first game shows what the audit is for
-  const cheat = Engine.CHEATS.includes(host)
-    ? host
-    : crooked === true
-      ? "any"
-      : host === "fair" || (!first && Math.random() < 0.5)
-        ? null
-        : "any";
-  g = new Engine.Game({ cheat, want: wanted });
+  const decide = truth => (caught ? truth : truth.counts ? hostDay(truth, sealed) : hostNight(truth));
+  const cheat = hosting
+    ? null
+    : Engine.CHEATS.includes(host)
+      ? host
+      : crooked === true
+        ? "any"
+        : host === "fair" || (!first && Math.random() < 0.5)
+          ? null
+          : "any";
+  g = new Engine.Game({ cheat, want: wanted, decide: hosting ? decide : null });
   $("log").replaceChildren();
   $("chain").replaceChildren();
   actions(null);
@@ -1161,18 +1483,37 @@ async function begin(crooked) {
   document.documentElement.dataset.time = "night";
   try {
     await g.start();
-    me = g.favourite;
-    const faces = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+    me = hosting ? 0 : g.favourite;
+    const faces = [0, 1, 2, 3, 4, ...(hosting ? [5] : [])].sort(() => Math.random() - 0.5);
     for (let s = 1; s <= Engine.SEATS; s++) {
       names[s] = s === me ? 5 : faces.pop();
       look[s] = {};
     }
-    table = new Engine.Table(g, me);
+    table = new Engine.Table(g, me || null);
     drawSeats(null);
     say("locked", { block: 101, hash: g.commit.slice(0, 12) });
     log(0, "locked", { block: 101, hash: g.commit.slice(0, 12) });
     drawChain();
     await wait(1500);
+    if (hosting) {
+      say("crook.intro");
+      drawSeats();
+      await new Promise(done =>
+        actions(() => {
+          const box = el("div", "", "memo");
+          box.append(
+            el("strong", c("intro")),
+            el("p", c("deal", { who: name(mafiaSeat()) })),
+            el("p", c("rules"), "fine"),
+            button("crook.start", done, true),
+          );
+          return [box];
+        }),
+      );
+      actions(null);
+      while (!g.result) await hostPhase();
+      return await hostEnding();
+    }
     say("dealt");
     await showMemo();
     while (!g.result) await playPhase();
@@ -1231,9 +1572,11 @@ $("sound").onclick = () => {
 };
 $("start").onclick = () => begin();
 $("crooked").onclick = () => begin(true);
+$("be").onclick = () => begin("host");
 $("hostface").innerHTML = hostFace;
 $("art").innerHTML = face(0) + face(1) + face(3) + hostFace + face(2) + face(4) + face(5);
 $("pic1").innerHTML = hostFace;
 $("pic2").innerHTML = ENVELOPE;
 $("pic3").innerHTML = [0, 1, 2, 3, 4, 5].map(mini).join("");
 draw();
+if (new URLSearchParams(location.search).get("be") === "host") begin("host"); // a link that starts this mode

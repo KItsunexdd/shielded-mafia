@@ -12,11 +12,12 @@ No install, no wallet, no account. In English or Russian.
 
 *The practice table: the host counts three votes against Clara, the players say none, and the signed ballots settle it. Here the network is simulated and the page plays every seat; the signatures and the audit are the real ones.*
 
-## For judges: three minutes
+## For judges: five minutes
 
 1. **[Catch a host that lied on Zcash testnet](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied-chain).** Your browser reads the blocks, opens the memos with the published viewing key and finds the lie. It takes about ten seconds and needs no wallet. Two independent servers have to agree on every block.
 2. **[Do the same with an honest game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest-chain)** and step through it, vote by vote.
 3. **[Play against a crooked host yourself](https://kitsunexdd.github.io/shielded-mafia/?host=vote)**, on a simulated network. Compare the two columns after each vote and accuse it when two votes or more are wrong.
+4. **[Be the crooked host](https://kitsunexdd.github.io/shielded-mafia/?be=host).** The mafia has paid you. You see every card and every signed vote, and you choose what to announce. Fool the table if you can. Then the books open and the audit lists each of your lies.
 
 ## The idea in one minute
 
@@ -35,7 +36,7 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 |---|---|
 | Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played six times, once with a host that lied on purpose |
 | Audit from the chain, in the browser or with zecd | Passes the five honest games and fails the crooked one |
-| Browser game against scripted players and a host that may cheat | Works, on a **simulated network** |
+| Browser game with scripted players: against a host that may cheat, or as the crooked host | Works, on a **simulated network** |
 | Telegram table: [@shielded_mafia_bot](https://t.me/shielded_mafia_bot) | Rehearsed on testnet with real wallets and a stand-in chat. It runs on our own computer, one table at a time; `/status` answers when it is up. No group of people has played in it yet |
 | AI players sold for TAZ, running on Overpay inference | One whole game, five real Overpay orders. The buyer was our own test wallet |
 | Ballots from a player's own wallet | Work from separate desktop wallets (zecd). Phone wallets are not yet tried |
@@ -56,6 +57,8 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 **Expected result.** A finished game ends with a file and a key. Anyone can check every claim the host made, long after the game, without asking the host for anything else.
 
 Six seats: 1 mafia, 1 detective, 4 citizens. Scripted players fill empty seats, so one person can play alone. In the practice game catching the host is the second half: you compare what it counted with what the players say, accuse it or not, and say what it did. Then the same audit that checks real games answers.
+
+**Or take the host's chair.** You may lie to the detective, name another victim and move votes. One missing vote looks like a lie of the mafia; after a second one the table opens your books. In 350 simulated games per strategy an honest host sees the mafia win about 37% of the time, and a careful liar about 85%. The table can be fooled. The audit found the lies in every game we checked, because the memos, the ballots and the promise are signed and already in blocks.
 
 ### Why this way, and what others did
 
@@ -108,7 +111,7 @@ The price is time: a phase waits for blocks. On a private server the game would 
 
 We attacked our own audit as a dishonest host, nine times. Twenty-one cheats got through in total: miscounted votes, false roles, two promises, a lie sent from a second wallet, a voting link withheld from one player. Each is now closed and tested.
 
-**[All twenty, what it can't prove, and how the three audits differ](docs/audit.md).** Why we built it this way is in the [decision log](docs/decisions.md).
+**[All twenty-one, what it can't prove, and how the three audits differ](docs/audit.md).** Why we built it this way is in the [decision log](docs/decisions.md).
 
 ## 4. Installation
 
@@ -167,7 +170,7 @@ Add the bot to a group as an admin and send `/new`, or send `/new` to the bot in
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 128 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
+**Expected results:** 129 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
 
 ### Evidence on testnet
 
@@ -209,7 +212,7 @@ Six complete games are on chain. On the [explorer](https://testnet.zecblock.com)
 - **The host can stop a game** before the reveal, or prepare several in different wallets and go on with the one it likes. Players hold the promise of an abandoned game, so they notice, but nothing prevents it. A miner who finds the seed block could also discard it.
 - **The audit proves that a game was run correctly, not that it is the game you played.** Compare the promise it shows with the one in your wallet or chat.
 - **A player can prove a role.** The host signs every role memo, so that a lie sent from another wallet can be proven. The same signature lets a citizen show the memo and end all doubt. If all six do it, the mafia has no chance. The bot asks the table not to, as any online Mafia bans screenshots, but nothing enforces it.
-- **A phase waits for blocks.** On testnet the bot's 20-block vote takes about 8 minutes. On mainnet, with 75-second blocks, it would take 25, so a real table there suits a game played over an evening or a few days. A ballot that is mined late doesn't count.
+- **A phase waits for blocks.** On testnet the bot's 20-block vote takes about 8 minutes, and the 12-block vote of a table for one about 5. On mainnet, with 75-second blocks, it would take 25, so a real table there suits a game played over an evening or a few days. A ballot that is mined late doesn't count.
 
 **Privacy:**
 
