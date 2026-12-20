@@ -118,11 +118,11 @@ async function show() {
 }
 const load = (data, fake = false, ours = false) => { scan = null; current = data; forged = fake; own = ours; step = 0; return show(); };
 $("rebuild").onclick = async () => { // the file is used only for the key, the first block and the host's opened secret
-  const job = scan = {}, wanted = current; $("rebuild").hidden = true; $("scan").textContent = t("scanStart");
+  const job = scan = {}, wanted = current; $("rebuild").hidden = true; $("scan").textContent = t("scanStart"); $("verdict").classList.add("stale"); // so far it only repeats the file
   try {
     const data = await Chain.rebuild(wanted.reveal, p => { if (scan === job) $("scan").textContent = t("scanning", p); });
     if (scan === job) { await load(data, false, own); $("verdict").scrollIntoView({ block: "nearest" }); }
-  } catch (error) { if (scan === job) { scan = null; $("rebuild").hidden = false; $("scan").textContent = t("scanFail", { error: error.message }); } }
+  } catch (error) { if (scan === job) { scan = null; $("verdict").classList.remove("stale"); $("rebuild").hidden = false; $("scan").textContent = t("scanFail", { error: error.message }); } }
 };
 const open = k => load(structuredClone(REAL_GAMES[k]), false, k);
 for (const k in FILES) $(k).onclick = () => open(k);
