@@ -3,6 +3,7 @@ const T = {
   en: {
     other: "Русский",
     navPlay: "Play",
+    navCatch: "Catch a real host",
     title: "Catch the host lying.",
     lead: "Load a finished game. Your browser replays it and compares every claim of the host with the signed memos. Then rebuild it from the chain: your browser reads the blocks and opens the memos itself.",
     real: "First testnet game",
@@ -106,6 +107,7 @@ const T = {
   ru: {
     other: "English",
     navPlay: "Играть",
+    navCatch: "Поймать ведущего",
     title: "Поймай ведущего на лжи.",
     lead: "Загрузи сыгранную партию. Браузер повторит её и сравнит каждое слово ведущего с подписанными сообщениями. А потом собери её из блокчейна: браузер сам прочитает блоки и откроет сообщения.",
     real: "Первая партия в тестнете",
@@ -214,7 +216,9 @@ const FILES = {
   ai: "ai-table",
   live: "live-table",
   real: "testnet-game",
-};
+  long: "long-game",
+}; // a game without a button opens from a link
+const LIARS = ["lied"]; // we told these hosts to lie
 const EXPLORER = "https://testnet.zecblock.com/tx/";
 const $ = id => document.getElementById(id);
 const read = () => {
@@ -344,6 +348,7 @@ async function show() {
   document.querySelectorAll("[data-t]").forEach(e => (e.textContent = t(e.dataset.t)));
   $("lang").textContent = t("other");
   for (const k in FILES) {
+    if (!$(k)) continue;
     $(k).hidden = typeof REAL_GAMES === "undefined";
     $(k).setAttribute("aria-pressed", String(own === k));
   }
@@ -383,8 +388,8 @@ async function show() {
   else if (failed.length)
     verdict(
       "bad",
-      t(own === "lied" && !forged ? "caught" : "bad"),
-      own === "lied" && T[lang].about.lied,
+      t(LIARS.includes(own) && !forged ? "caught" : "bad"),
+      LIARS.includes(own) && T[lang].about[own],
       t("failed", {
         k: failed.length,
         n: r.checks.length,
@@ -500,7 +505,7 @@ $("rebuild").onclick = async () => {
   }
 };
 const open = k => load(structuredClone(REAL_GAMES[k]), false, k);
-for (const k in FILES) $(k).onclick = () => open(k);
+for (const k in FILES) if ($(k)) $(k).onclick = () => open(k);
 $("file").onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;

@@ -118,11 +118,13 @@ class Host:
 
 
 class CrookedHost(Host):
-    """Announces a false result of the first day, to the mafia's advantage. It exists so that the
+    """Announces a false result of one day, to the mafia's advantage. It exists so that the
     audit can be seen catching a real lie on a real chain: demo --crooked."""
+    lie = "D1"
 
     def count(self, acts):
         truth = super().count(acts)
-        if self.phase != "D1":
+        if self.phase != self.lie:
             return truth
-        return next(s for s in sorted(self.alive) if s != truth and self.roles[s] != "mafia")
+        votes = list(acts.values())  # the runner-up is the easiest lie to believe
+        return max((s for s in sorted(self.alive) if s != truth and self.roles[s] != "mafia"), key=votes.count)

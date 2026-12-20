@@ -112,7 +112,8 @@ def main(argv=None):
     demo.add_argument("--network", choices=["sim", "testnet"], default="sim")
     demo.add_argument("--out", default="game.json")
     demo.add_argument("--window", type=int, default=6, help="testnet blocks per phase, about 25 s each")
-    demo.add_argument("--crooked", action="store_true", help="the host lies about the first day's vote, and the audit must catch it")
+    demo.add_argument("--crooked", nargs="?", const="D1", choices=["D1", "D2"],
+                      help="the host lies about the vote of this day (the first, if you name none), and the audit must catch it")
     bot = commands.add_parser("telegram", help="host live games in Telegram")
     bot.add_argument("--page", default="http://localhost:8791", help="where the web folder is served")
     bot.add_argument("--window", type=int, default=20, help="testnet blocks per phase, about 25 s each")
@@ -157,6 +158,7 @@ def main(argv=None):
         seed = 0 if args.network == "sim" else secrets.token_hex(16)
         bots = [Bot(players, seat, seed) for seat in range(1, rules.SEATS + 1)]
         host = (CrookedHost if args.crooked else Host)(table, [b.entry for b in bots], say=show, window=window, delay=delay, settle=settle)
+        host.lie = args.crooked
         reveal = play(host, bots)
         data = {"network": args.network, **verify.transcript(table, reveal)}
         with open(args.out, "w") as f:

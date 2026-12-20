@@ -15,7 +15,7 @@ from shielded_mafia import cli, ed25519, protocol, rules, verify
 from shielded_mafia.bots import Bot
 from shielded_mafia.chain import ChainError, SimNet, ZecdWallet
 from shielded_mafia.cli import play
-from shielded_mafia.host import Host
+from shielded_mafia.host import CrookedHost, Host
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -767,7 +767,7 @@ class BrowserAudit(unittest.TestCase):
     def test_published_testnet_games_pass(self):
         shown = (ROOT / "web/real.js").read_text()  # the site must show these same games
         shown = json.loads(shown[shown.index("{"):].rstrip().rstrip(";"))
-        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table", "lied": "crooked-host"}
+        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table", "lied": "crooked-host", "long": "long-game"}
         self.assertEqual(set(shown), set(files))
         for name, file in files.items():
             with self.subTest(file):
@@ -778,6 +778,56 @@ class BrowserAudit(unittest.TestCase):
                     self.assertIn("D1: the announced result matches the signed ballots", failures(data))
                 else:
                     self.assertEqual(failures(data), [])
+
+    def test_catching_a_real_host_shows_what_the_table_heard(self):
+        script = """const { heard, firstLie, possible } = require(process.argv[1] + "/catch.js");
+          const { verify } = require(process.argv[1] + "/verify.js"), fs = require("fs");
+          (async () => {
+            const out = {};
+            for (const f of process.argv.slice(2)) {
+              const data = JSON.parse(fs.readFileSync(f)), table = await heard(data);
+              out[f] = { table, lie: firstLie(await verify(data), table),
+                days: table.rounds.filter(r => r.phase[0] === "D").map(r => [r.phase, possible(r, []), possible(r, r.alive)]) };
+            }
+            console.log(JSON.stringify(out));
+          })()"""
+        files = [str(p) for p in sorted((ROOT / "examples").glob("*.json"))]
+        out = subprocess.run(["node", "-e", script, str(ROOT / "web"), *files], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        for name, seen in json.loads(out.stdout).items():
+            with self.subTest(name):
+                data = json.loads(pathlib.Path(name).read_text())
+                _, timeline = verify.verify(data)
+                table, lie = seen["table"], seen["lie"]
+                self.assertEqual(lie is None, not failures(data))
+                for t, r in zip(timeline, table["rounds"]):
+                    self.assertEqual({str(s): v for s, v in t["acts"].items()}, {s: b["vote"] for s, b in r["ballots"].items()})
+                    self.assertEqual(t["phase"], r["phase"])
+                    if t["phase"] == lie:  # from here on the host and the ballots tell different stories
+                        self.assertNotEqual(t["out"], r["out"])
+                        break
+                    self.assertEqual(t["out"], r["out"])
+                ballots = {r["txid"] for r in data["records"] if r["dir"] == "in"}
+                self.assertTrue(all(b["txid"] in ballots for r in table["rounds"] for b in r["ballots"].values()))
+                for phase, before, after in seen["days"]:
+                    self.assertTrue(before)  # with no ballot seen nothing is proven
+                    self.assertEqual(after, phase != lie)  # with all of them only the lie is impossible
+
+    def test_crooked_host_lies_on_the_day_it_is_told(self):
+        for day in ("D1", "D2"):
+            lied = 0
+            for seed in range(12):
+                class Liar(CrookedHost):
+                    lie = day
+                data = finished_game(seed, Liar)
+                bad = failures(data)  # a game may end before the day of the lie, and then it is an honest one
+                self.assertEqual(bool(bad), any(f'"p":"{day}"' in r["memo"] and '"t":"P"' in r["memo"] for r in data["records"]))
+                if bad:
+                    lied += 1
+                    said = {r["p"]: r["out"] for m in data["records"] if (d := protocol.parse(m["memo"])) and (r := d.get("r")) and "p" in r}
+                    wrong = [t["phase"] for t in verify.verify(data)[1] if said.get(t["phase"]) != t["out"]]
+                    self.assertEqual(wrong[0], day)
+            self.assertTrue(lied)
 
     def test_browser_games_pass_the_python_audit(self):
         script = ("const{autoplay,CHEATS}=require(process.argv[1]);(async()=>{const o=[];"

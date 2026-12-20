@@ -4,7 +4,7 @@
 
 [![tests](https://github.com/KItsunexdd/shielded-mafia/actions/workflows/check.yml/badge.svg)](https://github.com/KItsunexdd/shielded-mafia/actions/workflows/check.yml) ![Zcash testnet only](https://img.shields.io/badge/Zcash-testnet_only-f4b41a) [![MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-### [▶ Play now](https://kitsunexdd.github.io/shielded-mafia/) · [See a real host caught on testnet](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied-chain) · [An honest game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest-chain)
+### [▶ Play now](https://kitsunexdd.github.io/shielded-mafia/) · [Judge a real game from testnet](https://kitsunexdd.github.io/shielded-mafia/catch.html) · [An honest game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest-chain)
 
 No install, no wallet, no account. In English or Russian.
 
@@ -14,7 +14,8 @@ No install, no wallet, no account. In English or Russian.
 
 ## For judges: five minutes
 
-1. **[Catch a host that lied on Zcash testnet](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied-chain).** Your browser reads the blocks, opens the memos with the published viewing key and finds the lie. It takes about ten seconds and needs no wallet. Two independent servers have to agree on every block.
+1. **[Judge a real game](https://kitsunexdd.github.io/shielded-mafia/catch.html).** Your browser reads a finished game from Zcash testnet in about ten seconds, without a wallet. You hear only what the table heard, look at four signed ballots, and say whether the host lied. Then the books open. Some of our hosts did lie, because we told them to.
+   Or go straight to [a host that lied](https://kitsunexdd.github.io/shielded-mafia/audit.html#lied-chain) and see which checks it failed.
 2. **[Do the same with an honest game](https://kitsunexdd.github.io/shielded-mafia/audit.html#latest-chain)** and step through it, vote by vote.
 3. **[Play against a crooked host yourself](https://kitsunexdd.github.io/shielded-mafia/?host=vote)**, on a simulated network. Compare the two columns after each vote and accuse it when two votes or more are wrong.
 4. **[Be the crooked host](https://kitsunexdd.github.io/shielded-mafia/?be=host).** The mafia has paid you. You see every card and every signed vote, and you choose what to announce. Fool the table if you can. Then the books open and the audit lists each of your lies.
@@ -36,6 +37,7 @@ This is Zcash's own idea turned into a game: **private while it matters, provabl
 |---|---|
 | Full game on Zcash testnet: every role, ballot and answer in shielded memos | Played six times, once with a host that lied on purpose |
 | Audit from the chain, in the browser or with zecd | Passes the five honest games and fails the crooked one |
+| Judge a real game: hear a finished testnet game as the table did and decide whether its host lied | Works, read from the chain by the browser. If the public servers fail, the page says so and uses the copy saved with the site |
 | Browser game with scripted players: against a host that may cheat, or as the crooked host | Works, on a **simulated network** |
 | Telegram table: [@shielded_mafia_bot](https://t.me/shielded_mafia_bot) | Rehearsed on testnet with real wallets and a stand-in chat. It runs on our own computer, one table at a time; `/status` answers when it is up. No group of people has played in it yet |
 | AI players sold for TAZ, running on Overpay inference | One whole game, five real Overpay orders. The buyer was our own test wallet |
@@ -105,7 +107,7 @@ The price is time: a phase waits for blocks. On a private server the game would 
 
 - **Zcash:** memos are encrypted, records can't be edited later, order and block times are public.
 - **This app:** fair dealing, honest counting and the audit. Players sign ballots with an Ed25519 key that stays in their browser, so the host can't vote for them. Scripted and AI seats are run by the host, so their votes are only as honest as it is. The host signs every memo with one key. The promise fixes it and the bot's first message names it, so a player who was told a lie holds proof of it.
-- **Third parties:** we rely on `testnet.zec.rocks` for chain data. Set `ZCASH_SERVER` (for example to `zebra://127.0.0.1:18232`) to use your own node instead. The audit page reads blocks from `zcash-testnet.chainsafe.dev`, computes each transaction's id from its bytes, and checks that CipherScan, a second operator, lists the same shielded transactions in the same blocks. It talks to nobody else.
+- **Third parties:** we rely on `testnet.zec.rocks` for chain data. Set `ZCASH_SERVER` (for example to `zebra://127.0.0.1:18232`) to use your own node instead. The audit page and the judging page read blocks from `zcash-testnet.chainsafe.dev`, compute each transaction's id from its bytes, and check that CipherScan, a second operator, lists the same shielded transactions in the same blocks. They talk to nobody else.
 
 ### What the audit proves
 
@@ -129,7 +131,7 @@ cargo install zecd --version 0.11.0-rc1 --locked
 
 ## 5. Running the project
 
-**A scripted game in the terminal, in one second,** on a simulated network. Add `--crooked` for a host that lies:
+**A scripted game in the terminal, in one second,** on a simulated network. Add `--crooked` for a host that lies about the first vote, or `--crooked D2` for the second:
 
 ```
 python3 -m shielded_mafia demo
@@ -170,7 +172,7 @@ Add the bot to a group as an admin and send `/new`, or send `/new` to the bot in
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 129 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
+**Expected results:** 131 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
 
 ### Evidence on testnet
 

@@ -6,7 +6,8 @@ const T = {
     soundOn: "Sound: on",
     soundOff: "Sound: off",
     friends: "Playing for real, on Zcash testnet? Open the player page.",
-    navReal: "A real testnet game",
+    navReal: "Catch a real host",
+    judge: "Judge a real game",
     navShort: "Real game",
     title: "Mafia where the host is a suspect too.",
     lead: "Play Mafia against five bots. Then judge the host: did it deal and count honestly? It is bound to a secret before the cards are dealt, so a lie can be proven afterwards.",
@@ -172,7 +173,7 @@ const T = {
     again: "Play again",
     file: "Save this game file",
     mineAudit: "Replay this game in the audit",
-    real: "See a real host caught on Zcash testnet",
+    real: "Catch a real host on Zcash testnet",
     crook: {
       intro: "You are the host",
       deal: "{who} is the mafia and has paid you to win. You see every card and every sealed vote.",
@@ -231,7 +232,8 @@ const T = {
     soundOn: "Звук: вкл.",
     soundOff: "Звук: выкл.",
     friends: "Играешь по-настоящему, в тестнете Zcash? Открой страницу игрока.",
-    navReal: "Настоящая игра из тестнета",
+    navReal: "Поймать настоящего ведущего",
+    judge: "Судить настоящую партию",
     navShort: "Из тестнета",
     title: "Мафия, где ведущий тоже под подозрением.",
     lead: "Сыграй в мафию против пяти ботов. Потом суди ведущего: честно ли он сдал карты и посчитал голоса? Ещё до раздачи он связан своим секретом, поэтому обман можно доказать.",
@@ -402,7 +404,7 @@ const T = {
     again: "Сыграть ещё",
     file: "Сохранить файл игры",
     mineAudit: "Разобрать эту партию на странице проверки",
-    real: "Как ведущего поймали в тестнете Zcash",
+    real: "Поймать настоящего ведущего в тестнете Zcash",
     crook: {
       intro: "Ты ведущий",
       deal: "Мафия здесь {who}, и она заплатила тебе за победу. Ты видишь все карты и все запечатанные голоса.",
@@ -1290,7 +1292,7 @@ async function hostEnding() {
 // What a finished game can be taken to: the audit page, a real game, a file.
 function keepsakes() {
   const link = el("a", t("real"), "button");
-  link.href = "audit.html#lied-chain";
+  link.href = "catch.html";
   const save = button("file", () => {
     const a = el("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(g.transcript(), null, 1)], { type: "application/json" }));

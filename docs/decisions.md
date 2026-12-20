@@ -57,6 +57,7 @@
 | Bots forgive a bluff more easily | In simulations a mafia player who claimed "I checked" every day won 0 to 4% of the games, so the best play was to say nothing |
 | Broken games are also made at random | Thousands of damaged transcripts go through both audits, and players who send rubbish sit at honest tables. The two audits have to agree on each, and the honest host has to pass |
 | You can be the crooked host | Reviews agreed that one practice game was enough and nobody came back for a second. Now you play the other side: lying to the table is a puzzle with a score, and losing to the audit is the point of the project. A simulation set the rule: the table forgives one odd vote, never two, so greed gets caught in about a quarter of games |
+| You can judge a real game | The practice table is simulated, and the audit page gives the answer at once. Between them was a hole: nobody could play with a real game. Now you hear a testnet game as its table did, open four of the signed ballots, and commit to an answer before the books open. The words of scripted players are not on the chain, so the page shows only what is: announcements and signed ballots |
 | A table for one votes in 12 blocks, not 20 | Nobody else needs the time, and a first visitor waits five minutes instead of eight |
 | No betting | Out of scope and against the event rules |
 

@@ -201,7 +201,11 @@ button.main,
   background: var(--red);
   color: var(--paper);
 }
-button.big {
+.button.real {
+  background: var(--sun);
+  color: var(--ink);
+}
+.big {
   font:
     28px/1 Cut,
     Impact,
@@ -1056,6 +1060,36 @@ details {
   );
 }
 
+/* ---- catch the host in a real game ---- */
+#log a,
+.catch .score {
+  font-weight: 700;
+}
+.catch .ask {
+  scroll-margin: 16px;
+}
+.catch .ledger {
+  clip-path: none;
+  width: 100%;
+  margin-bottom: 18px;
+}
+.catch .ledger td:not(:last-child) {
+  white-space: nowrap;
+}
+.voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 18px;
+}
+.voice .mini {
+  width: 24px;
+  height: 36px;
+}
+.catch button:disabled:not(.seat) {
+  opacity: 0.5;
+}
+
 /* ---- the audit page ---- */
 .audit .poster {
   padding-bottom: 30px;
@@ -1429,7 +1463,7 @@ textarea {
   .cast::before {
     width: 190px;
   }
-  button.big {
+  .big {
     font-size: 24px;
     padding: 16px 20px 14px;
     flex: 1 1 100%;

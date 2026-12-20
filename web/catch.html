@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-time="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; connect-src https://zcash-testnet.chainsafe.dev https://api.testnet.cipherscan.app">
+<meta name="description" content="A real Mafia game from Zcash testnet. Did its host lie? Look at four signed ballots, then decide.">
+<meta property="og:title" content="Catch the host in a real game">
+<meta property="og:description" content="A real Mafia game from Zcash testnet. Did its host lie? Look at four signed ballots, then decide.">
+<meta property="og:image" content="https://kitsunexdd.github.io/shielded-mafia/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Shielded Mafia: catch the host</title>
+<link rel="stylesheet" href="game.css?v=21">
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<header class="wrap"><a class="mark" href="index.html">Shielded Mafia</a><a href="index.html" data-t="navPlay"></a><button id="lang"></button></header>
+<main class="catch">
+  <div class="wrap host">
+    <span id="hostface" aria-hidden="true"></span>
+    <div><h1 id="phase"></h1><p id="says" aria-live="polite"></p></div>
+    <ol id="steps"></ol>
+  </div>
+  <div class="wrap seats" id="seats"></div>
+  <div class="table"><div class="wrap act" id="act" aria-live="polite"></div></div>
+  <div class="floor">
+    <div class="wrap below">
+      <section><h2 data-t="logTitle"></h2><ul id="log"></ul></section>
+      <section><h2 data-t="realTitle"></h2><p id="source" role="status"></p><p data-t="realText"></p></section>
+    </div>
+  </div>
+</main>
+<script src="verify.js?v=21"></script>
+<script src="checks.js?v=21"></script>
+<script src="orchard.js?v=21"></script>
+<script src="chain.js?v=21"></script>
+<script src="faces.js?v=21"></script>
+<script src="real.js?v=21"></script>
+<script src="catch.js?v=21"></script>
+</body>
+</html>
