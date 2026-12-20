@@ -550,7 +550,7 @@ async function wait(ms) {
   if (mine !== run) throw new Error("restarted");
 }
 const name = s => (s ? (s === me ? T[lang].me : T[lang].names[names[s]]) : T[lang].nobody);
-const middle = s => (s === me ? T[lang].meToo : s ? name(s) : T[lang].nobody.toLowerCase());
+const middle = s => (!s ? T[lang].nobody.toLowerCase() : s === me ? T[lang].meToo : name(s));
 const fill = v =>
   Object.fromEntries(
     Object.entries(v || {}).map(([k, x]) => [
@@ -1483,13 +1483,13 @@ async function begin(crooked) {
   document.documentElement.dataset.time = "night";
   try {
     await g.start();
-    me = hosting ? 0 : g.favourite;
+    me = hosting ? null : g.favourite;
     const faces = [0, 1, 2, 3, 4, ...(hosting ? [5] : [])].sort(() => Math.random() - 0.5);
     for (let s = 1; s <= Engine.SEATS; s++) {
       names[s] = s === me ? 5 : faces.pop();
       look[s] = {};
     }
-    table = new Engine.Table(g, me || null);
+    table = new Engine.Table(g, me);
     drawSeats(null);
     say("locked", { block: 101, hash: g.commit.slice(0, 12) });
     log(0, "locked", { block: 101, hash: g.commit.slice(0, 12) });
