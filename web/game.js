@@ -581,6 +581,7 @@ function drawSteps() {
 function stage(x) {
   stages.push(x);
   drawSteps();
+  $("act").style.minHeight = "";
   if (!quick) scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
 }
 function say(key, v) {
@@ -690,6 +691,8 @@ function drawSeats(choose) {
 function actions(build, again) {
   // `again`: only redrawn, for example in the other language
   acting = build;
+  // an emptied panel keeps its height, or the page gets shorter and jumps under the player
+  $("act").style.minHeight = build ? "" : $("act").offsetHeight + "px";
   $("act").replaceChildren(...(build ? build() : []));
   if (build && !again) $("act").scrollIntoView({ block: "nearest", behavior: calm || quick ? "auto" : "smooth" });
 }
