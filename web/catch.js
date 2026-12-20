@@ -124,6 +124,8 @@ if (typeof document !== "undefined") {
       checks: "Your browser checked the whole game: {k} of {n} checks failed.",
       checksOk: "Your browser checked the whole game: all {n} checks passed.",
       another: "Another real game",
+      dare: "Dare a friend",
+      copied: "Link copied",
       audit: "See every check",
       table: "Play at a table yourself",
       score: "Right about the host: {right} of {total}",
@@ -205,6 +207,8 @@ if (typeof document !== "undefined") {
       checks: "Твой браузер проверил всю партию: не пройдено {k} из {n} проверок.",
       checksOk: "Твой браузер проверил всю партию: пройдены все проверки, их {n}.",
       another: "Ещё одна настоящая партия",
+      dare: "Бросить вызов другу",
+      copied: "Ссылка скопирована",
       audit: "Посмотреть все проверки",
       table: "Сесть за стол самому",
       score: "Верно о ведущем: {right} из {total}",
@@ -255,6 +259,7 @@ if (typeof document !== "undefined") {
   const asked = new URLSearchParams(location.search);
   let lang = asked.get("lang") || store.get("sm-lang") || (navigator.language.startsWith("ru") ? "ru" : "en");
   if (!T[lang]) lang = "en";
+  if (asked.has("lang")) store.set("sm-lang", lang); // the next page speaks it too
   const t = (k, v = {}) => T[lang][k].replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const el = (tag, text = "", cls = "") => {
     const e = document.createElement(tag);
@@ -289,8 +294,8 @@ if (typeof document !== "undefined") {
 
   function pick() {
     const all = Object.keys(REAL_GAMES),
-      wanted = asked.get("game");
-    if (wanted && all.includes(wanted) && !s.name) return wanted;
+      wanted = !s.name && all.find(k => [k, REAL_GAMES[k].reveal.game].includes(asked.get("game"))); // a friend's link
+    if (wanted) return wanted;
     const played = store.get("sm-catch")?.played || [];
     let left = all.filter(k => !played.includes(k));
     if (!left.length) left = all.filter(k => k !== s.name);
@@ -490,9 +495,18 @@ if (typeof document !== "undefined") {
     );
     const more = row(button("another", open, true)),
       audit = link(t("audit"), `audit.html#${s.name}`),
-      play = link(t("table"), "index.html");
+      play = link(t("table"), "index.html"),
+      dare = button("dare", async () => {
+        const url = new URL(`catch.html?game=${REAL_GAMES[s.name].reveal.game}`, location.href).href;
+        try {
+          await navigator.clipboard.writeText(url);
+          dare.textContent = t("copied");
+        } catch {
+          prompt(t("dare"), url); // the browser does not let the page copy
+        }
+      });
     audit.className = play.className = "button";
-    more.append(audit, play);
+    more.append(dare, audit, play);
     box.append(more);
     box.classList.toggle("cheated", !!s.lie);
     box.dataset.won = won;

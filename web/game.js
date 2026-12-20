@@ -480,6 +480,7 @@ let lang =
   new URLSearchParams(location.search).get("lang") ||
   store.get("lang", navigator.language.startsWith("ru") ? "ru" : "en");
 if (!T[lang]) lang = "en";
+if (new URLSearchParams(location.search).has("lang")) store.set("lang", lang); // the next page speaks it too
 const t = (key, v = {}) => {
   // "{who} is out" reads wrong about yourself, so some lines have a "you" version.
   if (v.who === T[lang].me) {

@@ -1406,6 +1406,27 @@ textarea {
   }
 }
 @media (max-width: 560px) {
+  /* the ballots get a line of their own, so nobody has to scroll the table sideways */
+  .catch .ledger {
+    display: block;
+  }
+  .catch .ledger tr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .catch .ledger th:last-child {
+    display: none;
+  }
+  .catch .ledger td:not(:last-child) {
+    border-bottom: 0;
+    white-space: normal;
+  }
+  .catch .ledger td:last-child {
+    height: auto;
+    padding-bottom: 8px;
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
   .wrap {
     padding-left: 16px;
     padding-right: 16px;
