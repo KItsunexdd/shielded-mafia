@@ -8,7 +8,8 @@
     "Six different players with valid keys": "Шесть разных игроков, ключи исправны",
     "The secret and the roster match the commitment": "Секрет и список игроков совпали с обещанием",
     "The commitment came before the seed block": "Обещание записано раньше решающего блока",
-    "Every player got exactly one role memo, and only their own": "Каждый получил ровно одно письмо с ролью, и только своё",
+    "Every player got exactly one role memo, and only their own":
+      "Каждый получил ровно одно письмо с ролью, и только своё",
     "Dealt roles follow from the seed": "Роли следуют из блока и секрета",
     "Roles came after the seed block and before the first night": "Роли пришли после блока и до первой ночи",
     "Ballots went to the game wallet, under the players' own keys": "Адреса для голосов и ключи игроков настоящие",

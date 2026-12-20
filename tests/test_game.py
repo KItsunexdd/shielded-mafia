@@ -628,6 +628,13 @@ class BrowserAudit(unittest.TestCase):
         same, again, other, back, lie, told = page["promises"]
         self.assertEqual((same, again, told), ("", "", 3))
         self.assertTrue("different host keys" in other and "different host keys" in back and "two different memos" in lie)
+        none, forged, *rounds, voted, lies, hint, names = page["rounds"]  # without the bot's link, the memo that starts a round is enough
+        self.assertEqual(none, 0)
+        self.assertIn("did not sign", forged)
+        first, second, old, lie = [rounds[i:i + 3] for i in range(0, 12, 3)]
+        self.assertTrue(first[1].startswith("Night 1") and second[1].startswith("Day 1") and old[1:] == second[1:] == lie[1:])
+        self.assertEqual((second[2], lie[0][:34]), ("2. Seat,3. Seat,4. Seat,5. Seat,Nobody", "Warning: the host signed two diffe"))
+        self.assertEqual((voted, lies, hint[:7], names), ("D1", 1, "Night 2", "2. Ada,4. Dan,Nobody"))
         self.assertEqual(page["trapped"], [0, 0])  # under a warning the page offers no vote at all
         self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
         self.assertIn("create a new one", page["till"][2])
@@ -665,6 +672,18 @@ class BrowserAudit(unittest.TestCase):
         self.assertFalse(any(seen["foreign"]))
         self.assertEqual(sorted(seen["same"]), [[1, True], [6, True]])  # one ballot, six roles
         self.assertEqual((seen["stranger"], set(seen["forged"])), (0, {0}))
+
+    def test_browser_notices_servers_that_lie(self):
+        out = subprocess.run(["node", str(ROOT / "tests/chain.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen, refused = json.loads(out.stdout), "no server gave transaction ID"
+        self.assertTrue(seen["ids"])  # the ids are computed from the bytes
+        self.assertEqual(seen["honest"], [True, 7])
+        for lie in ("hidden", "moved", "fork"):
+            self.assertIs(seen[lie][0], False, lie)
+        self.assertEqual(seen["changed"], [True, 7])  # the changed bytes are dropped, the other server has the real ones
+        self.assertEqual([seen["swapped"], seen["oldFormat"]], [refused, refused])
+        self.assertEqual((seen["gap"], seen["silent"][0]), ("the server left out blocks", None))
 
     def test_a_stranger_with_the_published_key_cannot_frame_the_host(self):
         net = SimNet()

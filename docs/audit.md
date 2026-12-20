@@ -1,6 +1,6 @@
 # What the audit proves
 
-We attacked our own audit as a dishonest host, seven times. Nineteen cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](../tests/test_game.py), those against the player's page in [`tests/page.js`](../tests/page.js)).
+We attacked our own audit as a dishonest host, eight times. Twenty cheats got through in total. Each is now closed and is a permanent test (most are in `cheats()` in [`tests/test_game.py`](../tests/test_game.py), those against the player's page in [`tests/page.js`](../tests/page.js)).
 
 | A dishonest host tries to | What stops it |
 |---|---|
@@ -22,6 +22,7 @@ We attacked our own audit as a dishonest host, seven times. Nineteen cheats got 
 | Stay silent about a ballot it ignored | Reports list silent seats and every ballot that didn't count, with the reason |
 | Stop the game before the reveal | The audit says the game is unfinished. Our Telegram host opens its books after a crash too, and the file can be checked up to that point |
 | Post a voting link with swapped names, a missing player or the wrong round | The host signs every link, so nobody else can edit one. The page shows the round, refuses an unsigned link, and a false link that the host did sign is proof against it |
+| Keep the voting link from one player, so that they miss the round | Every phase also starts with a signed memo to each player's wallet. Pasted into the player's page, it is enough to vote |
 | Let a friend vote before the vote is announced, in a game with very short votes | A ballot mined before the announcement doesn't count. The promise fixes the length of every vote, and the bot and the page show it before the deal |
 
 It also works the other way: players and strangers can't make an honest host look guilty. With the published viewing key anybody can write a memo that looks sent by the game wallet, so the audit ignores everything after the host's final message. Every memo has exactly one legal spelling and every signature one verdict, so the two audits can't read it differently.
@@ -31,7 +32,7 @@ It also works the other way: players and strangers can't make an honest host loo
 | | Reads | Trusts |
 |---|---|---|
 | The audit page, on a file | The game file | Whoever gave you the file |
-| The audit page, "Rebuild it from the chain" | Blocks and raw transactions from a public testnet server. The page opens the memos with the published viewing key itself ([`web/orchard.js`](../web/orchard.js), no libraries) and checks each note against its commitment on chain. A second operator is asked for the block of every transaction it found and for the hash of the block that dealt the roles; if it disagrees, the page gives no verdict | The first server to give all transactions, unchanged, and our page. The page does not recompute transaction ids or block headers |
+| The audit page, "Rebuild it from the chain" | Blocks and raw transactions from a public testnet server. The page opens the memos with the published viewing key itself ([`web/orchard.js`](../web/orchard.js), no libraries) and checks each note against its commitment on chain. It computes every transaction's id from its bytes, and a second operator must name the same block hashes and list the same shielded transactions in every block. If the two differ, the page gives no verdict | The two operators not to lie together, and our page. It doesn't check block headers or proof of work, and it says how many transactions it skipped because they use a newer format |
 | `python3 -m shielded_mafia audit` | Blocks, with zecd and a new watch-only wallet | A light wallet server, or your own node with `ZCASH_SERVER` |
 
 Only the key, the first block and the host's opened secret are taken from the file in the last two. They look for an earlier game in the same wallet 100 blocks (page) and 1000 blocks (command) before the first block that the host names. The page stops 3000 blocks after it, about 20 hours on testnet; a longer game needs the command.
