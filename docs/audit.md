@@ -18,7 +18,7 @@ We attacked our own audit as a dishonest host, eight times. Twenty cheats got th
 | Replay a vote the player has changed | Ballots are numbered and the highest number counts |
 | Pick the voting time after reading the ballots | A phase ends a fixed number of blocks after it was announced |
 | Announce a result the ballots don't give, or a wrong winner | The audit counts the signed ballots again |
-| Prepare several games in one wallet and keep the best | The game wallet may hold only one commitment |
+| Prepare several games in one wallet and keep the best | The game wallet may hold only one commitment, as far back as the audit looks (see below). An older promise stays in the players' wallets with the host's signature on it, and the audit page checks the promises you hold |
 | Stay silent about a ballot it ignored | Reports list silent seats and every ballot that didn't count, with the reason |
 | Stop the game before the reveal | The audit says the game is unfinished. Our Telegram host opens its books after a crash too, and the file can be checked up to that point |
 | Post a voting link with swapped names, a missing player or the wrong round | The host signs every link, so nobody else can edit one. The page shows the round, refuses an unsigned link, and a false link that the host did sign is proof against it |
