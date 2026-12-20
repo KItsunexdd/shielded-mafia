@@ -51,6 +51,11 @@
 | A line for the table, and one person needed to begin | A group could hold the only table by closing and reopening it, or by starting games of six scripts. Now whoever was told "busy" first is called first |
 | A stranger's card is refused before it is compared | A player could paste a genuine card from somebody else, and the page said that the honest host had signed two stories. Now the card must name the player's own key |
 | Scripted seats are admitted to be the host's | A host that steers four scripts always wins for its friend, and every audit passes. Scripts whose choices follow from the committed secret could be replayed by anybody, but the talk they react to is not on the chain |
+| One place in the line per person, a quarter of an hour once somebody waits | The first version of the line had its own hole: a person with twenty groups could fill it |
+| The one who opened the table begins it | A guest could take a seat and begin before the others had sat down. After ten minutes, or at a full table, any seat may |
+| The dead keep silent, and signed memos are removed from the chat | A dead detective could still tell everything, with the host's signature as proof. As an admin the bot deletes both. It can't see a screenshot or a private message |
+| Bots forgive a bluff more easily | In simulations a mafia player who claimed "I checked" every day won 0 to 4% of the games, so the best play was to say nothing |
+| Broken games are also made at random | Thousands of damaged transcripts go through both audits, and players who send rubbish sit at honest tables. The two audits have to agree on each, and the honest host has to pass |
 | No betting | Out of scope and against the event rules |
 
 ## Three bugs only a real run could show

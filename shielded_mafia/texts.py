@@ -31,14 +31,15 @@ EN = {
             "No group? Send /new right here and play alone against scripts, on the same testnet.",
     "opened": "The table is open. To take a seat, message @{bot} in private.\n"
               "When everyone is in, send /begin. Scripted players fill the empty seats.\n"
-              "House rule: never show your role memo or a screenshot of it. The host signed it, so it proves your role, and six proofs end the game.",
+              "House rule: never show your role memo or a screenshot of it. The host signed it, so it proves your role, and six proofs end the game. The dead keep silent; as an admin I delete what they write.",
     "opened_alone": "A table just for you and five scripted players, on Zcash testnet.\n"
                     "1. Open {page}, paste a new address from your testnet wallet and create a key.\n"
                     "2. Send me the /join command it gives you.\n3. Send /begin.",
     "already": "This table is already open.",
-    "not_yours": "Only the person who opened the table, or somebody who has a seat, can do that.",
+    "not_yours": "Only the person who opened the table can do that. After 10 minutes, or at a full table, anybody with a seat can.",
     "busy": "Another table is open. I run one at a time and will write here when it is your turn.",
     "your_turn": "The table is free. Send /new in the next {minutes} minutes and it is yours.",
+    "gave_way": "Another group is waiting, so this table is closed. Send /new to get back in line.",
     "nobody": "Nobody has a seat yet. At least one person has to /join before /begin.",
     "no_table": "No table is open. Send /new in a group first.",
     "private_only": "Send /join to me in private, not here: your address should not be public.",
@@ -120,14 +121,15 @@ RU = {
             "Нет группы? Отправь /new прямо сюда и играй один против скриптов, в том же тестнете.",
     "opened": "Стол открыт. Чтобы сесть, напиши @{bot} в личку.\n"
               "Когда все соберутся, отправьте /begin. Пустые места займут игроки-скрипты.\n"
-              "Правило стола: не показывай письмо с ролью и его скриншот. Его подписал ведущий, поэтому оно доказывает роль, а шесть доказательств заканчивают игру.",
+              "Правило стола: не показывай письмо с ролью и его скриншот. Его подписал ведущий, поэтому оно доказывает роль, а шесть доказательств заканчивают игру. Выбывшие молчат: если я админ, их сообщения удаляются.",
     "opened_alone": "Стол для тебя и пяти игроков-скриптов, в тестнете Zcash.\n"
                     "1. Открой {page}, вставь новый адрес из тестового кошелька и создай ключ.\n"
                     "2. Пришли мне команду /join, которую даст страница.\n3. Отправь /begin.",
     "already": "Стол уже открыт.",
-    "not_yours": "Это может сделать только тот, кто открыл стол или уже занял место.",
+    "not_yours": "Это может сделать только тот, кто открыл стол. Через 10 минут или при полном столе сможет любой, кто занял место.",
     "busy": "Открыт другой стол. Я веду по одному и напишу сюда, когда подойдёт ваша очередь.",
     "your_turn": "Стол свободен. Отправьте /new в ближайшие {minutes} минут, и он ваш.",
+    "gave_way": "Бота ждёт другая группа, поэтому стол закрыт. Отправьте /new, чтобы снова встать в очередь.",
     "nobody": "За столом пока никого. Перед /begin хотя бы один человек должен сделать /join.",
     "no_table": "Стол не открыт. Сначала отправьте /new в группе.",
     "private_only": "Отправь /join мне в личку, а не сюда: адрес не стоит показывать всем.",

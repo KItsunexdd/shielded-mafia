@@ -297,7 +297,7 @@
           claim.checked ? "whyChecked" : "whyAgree",
           claim.by,
         );
-        if (s === claim.about && claim.mafia) this.doubt(s, claim.by, claim.checked ? 0.9 : 0.3, "whyAccused");
+        if (s === claim.about && claim.mafia) this.doubt(s, claim.by, claim.checked ? 0.6 : 0.3, "whyAccused");
       }
     }
 
@@ -392,7 +392,7 @@
       if (result || !out) return;
       for (const c of this.claims) // the game goes on, so this "mafia" was innocent
         if (c.about === out && c.mafia && this.game.phase[0] === "D")
-          for (let s = 1; s <= SEATS; s++) if (s !== c.by) this.doubt(s, c.by, c.checked ? 0.5 : 0.08, "whyWrong", out);
+          for (let s = 1; s <= SEATS; s++) if (s !== c.by) this.doubt(s, c.by, c.checked ? 0.3 : 0.08, "whyWrong", out);
     }
   }
 

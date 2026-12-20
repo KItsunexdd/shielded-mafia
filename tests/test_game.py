@@ -54,6 +54,41 @@ def resign(record, message, **changes):
     record["memo"] = f'{body},"x":"{ed25519.sign(signer, body.encode()).hex()}"}}'
 
 
+def damaged(data, rng):
+    """One random change to the records. Both audits must say the same about whatever comes out."""
+    data = copy.deepcopy(data)
+    records = data["records"]
+    r, other = rng.choice(records), rng.choice(records)
+    rng.choice([
+        lambda: records.remove(r),
+        lambda: records.append({**r, "out": r["out"] + rng.randrange(3), "height": r["height"] + rng.randrange(3)}),
+        lambda: r.update(height=r["height"] + rng.choice([-9, -2, -1, 1, 2, 9])),
+        lambda: r.update(index=rng.choice([None, -1, 0, 1000, 1001, 1006, 1007])),
+        lambda: r.update(dir="in" if r["dir"] == "out" else "out"),
+        lambda: r.update(address=other["address"]),
+        lambda: r.update(txid=other["txid"]),
+        lambda: r.update(memo=rng.choice([other["memo"], r["memo"] + " ", "", None])),
+        lambda: data["ballots"].__setitem__(rng.randrange(6), rng.choice(["", data["ballots"][0]])),
+        lambda: data.update(block_hash=rng.choice([None, "00" * 32])),
+    ])()
+    return data
+
+
+class RudeBot(Bot):
+    """A player who sends rubbish together with every ballot."""
+    rng = random.Random(7)
+
+    def act(self, phase, alive, accused=None):
+        super().act(phase, alive, accused)
+        good = protocol.ballot(self.card["g"], phase, self.rng.randrange(7), self.secret, self.rng.choice([1, 2, 10**8]))
+        heard = [r["memo"] for r in self.chain.history() if r["dir"] == "in"]
+        rubbish = [good, good.replace('"v":', '"v": '), good[:-9] + "0" * 7 + good[-2:], "hello", self.rng.choice(heard),
+                   protocol.ballot(self.card["g"], self.rng.choice(["N1", "D1", "D6"]), 2, self.secret),
+                   protocol.ballot(self.card["g"], phase, 1, bytes(32)), protocol.ballot("deadbeef", phase, 1, self.secret)]
+        for memo in self.rng.sample(rubbish, 3):
+            self.chain.send([(self.card["b"], memo)] * self.rng.choice([1, 3]))
+
+
 def cheats(data):
     """Every way to cheat that the audit promises to catch. A cheating host signs its own
     lies and sends them in real transactions, so every forged memo here is signed too."""
@@ -492,6 +527,11 @@ class BrowserAudit(unittest.TestCase):
         games += [forged for n in (1, 5) for _, forged in cheats(games[n])]
         games += [{**games[2], "records": games[2]["records"] + [{**r, "memo": m, "txid": "f" * 64}]}
                   for _, r, m in framing(games[2], 10**6)]
+        rng = random.Random()
+        games += [damaged(games[rng.randrange(10)], rng) for _ in range(150)]
+        games += [finished_game(n, bot_class=RudeBot) for n in range(5)]
+        for game in games[-5:]:
+            self.assertEqual(failures(game), [], "nothing a player sends may hurt an honest host")
         games += [{}, {**games[0], "reveal": {}}, {**games[0], "ballots": []}, {**games[0], "block_hash": None},
                   {**games[0], "records": [{**r, "address": None} for r in games[0]["records"]]}]
         with tempfile.TemporaryDirectory() as folder:
@@ -506,7 +546,7 @@ class BrowserAudit(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         for data, (checks, timeline) in zip(games, json.loads(out.stdout), strict=True):
             expected, steps = verify.verify(data)
-            self.assertEqual(checks, [[c["name"], c["ok"]] for c in expected])
+            self.assertEqual(checks, [[c["name"], c["ok"]] for c in expected], json.dumps(data)[:3000])
             self.assertEqual(timeline, steps)
 
     def test_a_lie_from_another_wallet_is_exposed_by_the_players_copy(self):

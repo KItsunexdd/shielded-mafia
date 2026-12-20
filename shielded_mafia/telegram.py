@@ -32,6 +32,7 @@ AI_PRICE = 0.005  # TAZ per game
 IDLE = 2 * 3600  # an open table that nobody starts gives way to another group after this many seconds
 EMPTY = 15 * 60  # the same for a table where nobody has sat down
 TURN = 10 * 60  # how long a free table is kept for the group that was told "busy" first
+GUEST = 10 * 60  # whoever opened the table decides alone for this long; after that any seated player may begin or cancel
 HURRY = 15  # commands a minute from one person; the rest are ignored
 
 
@@ -82,7 +83,7 @@ class Table:
         self.page, self.window, self.folder = page.rstrip("/"), window, pathlib.Path(folder)
         self.lock = threading.Lock()
         self.langs, self.patience, self.sells = {}, 1, (0, False)
-        self.line, self.turn, self.typed = [], 0, {}
+        self.line, self.turn, self.asked, self.typed = [], 0, 0, {}  # line: {"chat", "user"}, one place a person
         self.retire, self.settle, self.overpay = retire, settle, overpay
         self.used = {p["k"] for f in self.folder.glob("game-*.json") for p in json.loads(f.read_text())["reveal"].get("roster", [])}
         # {chat: {"index": its address, "games": how many were delivered}}. Everything a group ever paid
@@ -119,13 +120,14 @@ class Table:
         self.chat, self.players, self.running, self.link = None, [], None, None
         self.paid, self.offered, self.part, self.owner = False, False, 0, None
         self.warned = False  # "a payment may be on its way" is said once, or a bystander could hold the table with /ai
+        self.dead = set()  # people whose seat is out of the running game
         self.later = False  # paid, but Overpay can't deliver today
         self.speakers, self.talk = {}, []  # only at tables with AI players, see run()
 
     def next_group(self):
         """Whoever was told "busy" first may open the next table, so one group can't keep the bot by reopening."""
-        self.turn = time.time() + TURN
-        self.send(self.line[0], "your_turn", minutes=TURN // 60)
+        self.turn = self.asked = time.time() + TURN
+        self.send(self.line[0]["chat"], "your_turn", minutes=TURN // 60)
 
     def keep_line(self):
         with self.lock:
@@ -134,13 +136,24 @@ class Table:
                     self.line.pop(0)
                     if self.line:
                         self.next_group()
-                elif self.chat is not None and time.time() - self.opened > self.waits():
-                    self.clear()
+                elif self.chat is not None and not self.held():
+                    self.give_way()
 
-    def wait_in_line(self, chat):
-        if chat not in self.line and len(self.line) < 20:
-            self.line.append(chat)
+    def wait_in_line(self, chat, user):
+        """One person has one place, or somebody with many groups could fill the line."""
+        if all(chat != w["chat"] and user != w["user"] for w in self.line) and len(self.line) < 20:
+            self.asked = self.asked if self.line else time.time()
+            self.line.append({"chat": chat, "user": user})
         self.send(chat, "busy")
+
+    def held(self):
+        """Is the open table still its group's? When somebody waits for it, for a quarter of an hour at most."""
+        now, limit = time.time(), IDLE if self.players and self.chat < 0 else EMPTY  # one person alone can't hold the bot for hours
+        return now - self.opened < limit and not (self.line and now - max(self.opened, self.asked) > EMPTY)
+
+    def give_way(self):
+        self.send(self.chat, "gave_way")
+        self.clear()
 
     def hurried(self, user):
         """One person typing without a pause must not slow the bot down for the others."""
@@ -174,6 +187,11 @@ class Table:
             self.save_sales()
         if user.get("is_bot"):
             return
+        if self.running and chat["id"] == self.chat:
+            # The dead keep silent, and nobody shows a signed memo: it proves a role. Only an admin bot can see and delete this.
+            shown = '"zm":2' in (text or message.get("caption") or "").replace(" ", "")
+            if shown or user.get("id") in self.dead and not text.startswith("/"):
+                return self.forget(chat["id"], message["message_id"])
         if not text.startswith("/"):
             if chat["id"] == self.chat and user.get("id") in self.speakers:
                 self.talk.append({"seat": self.speakers[user["id"]], "said": " ".join(text.split())[:200]})
@@ -216,23 +234,23 @@ class Table:
             pass  # the bot is not an admin here
 
     def stranger(self, user):
-        """Anybody in a group can type a command. Only the table's own people may start or close it."""
-        return user != self.owner and all(p["id"] != user for p in self.players)
-
-    def waits(self):
-        return IDLE if self.players and not (self.chat or 0) > 0 else EMPTY  # one person alone can't hold the bot for hours
+        """Anybody in a group can type a command. Only the table's own people may start or close it. The one
+        who opened it goes first, or a guest could take a seat and begin before the others have sat down."""
+        if user == self.owner:
+            return False
+        early = time.time() - self.opened < GUEST and len(self.players) < rules.SEATS
+        return early or all(p["id"] != user for p in self.players)
 
     def new(self, chat, user=None):
-        if self.running or self.chat not in (None, chat) and time.time() - self.opened < self.waits():
-            return self.wait_in_line(chat)
+        if self.running or self.chat not in (None, chat) and self.held():
+            return self.wait_in_line(chat, user)
         if self.chat == chat:
             return self.send(chat, "already")
-        if self.line and chat != self.line[0]:
-            if self.chat is not None:  # it idled too long
-                self.clear()
-            if time.time() < self.turn:
-                return self.wait_in_line(chat)
-        self.line = [c for c in self.line if c != chat]
+        if self.chat is not None:
+            self.give_way()
+        if self.line and chat != self.line[0]["chat"] and time.time() < self.turn:
+            return self.wait_in_line(chat, user)
+        self.line = [w for w in self.line if w["chat"] != chat and w["user"] != user]
         line, self.line = self.line, []  # nobody is called while a table opens
         self.clear()
         self.line = line
@@ -368,6 +386,10 @@ class Table:
             self.send(chat, "seats", list="\n".join(f"{s}. {n}" for s, n in names.items()))
 
             def announce(key, **data):
+                if key == "opened":
+                    self.dead = {p["id"] for s, p in live.items() if s not in data["alive"]}
+                if key == "over":
+                    self.dead = set()
                 if key == "opened" and smart:  # AI players hear what living people write by day
                     self.talk = []
                     self.speakers = {live[s]["id"]: s for s in data["alive"] if s in live and data["phase"][0] == "D"}

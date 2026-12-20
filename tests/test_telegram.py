@@ -14,6 +14,7 @@ from shielded_mafia.overpay import Overpay
 from shielded_mafia.telegram import AI_PRICE, Api, Table, read_secret
 
 GROUP, ALICE = -100, {"id": 1, "first_name": "Alice", "language_code": "en"}
+BOB = {"id": 2, "first_name": "Bob", "language_code": "en"}
 
 
 class FakeApi:
@@ -192,7 +193,9 @@ class TelegramTable(unittest.TestCase):
         for command in ("/begin", "/cancel"):
             self.assertIn("Only the person who opened", self.write(command, user=bob))
         self.assertIsNone(self.table.running)
-        self.write(f"/join {self.address} {self.key}", chat=5, user=bob)  # with a seat it is Bob's table too
+        self.write(f"/join {self.address} {self.key}", chat=5, user=bob)
+        self.assertIn("Only the person who opened", self.write("/begin", user=bob), "the others are still sitting down")
+        self.table.opened -= telegram.GUEST + 1  # with a seat it is Bob's table too, if Alice went away
         self.assertIn("closed", self.write("/cancel", user=bob))
 
     def test_only_people_from_the_group_get_a_seat(self):
@@ -274,18 +277,53 @@ class TelegramTable(unittest.TestCase):
 
     def test_the_group_that_waited_is_next(self):
         self.write("/new")
-        self.assertIn("your turn", self.write("/new", chat=-200))
+        self.assertIn("your turn", self.write("/new", chat=-200, user=BOB))
         self.write("/cancel")
         self.assertEqual(self.api.sent[-2][0], -200, "it is called when the table is free")
         self.assertIn("The table is free", self.api.sent[-2][1])
         self.assertIn("your turn", self.write("/new"), "closing and opening again doesn't jump the line")
-        self.assertIn("The table is open", self.write("/new", chat=-200))
+        self.assertIn("The table is open", self.write("/new", chat=-200, user=BOB))
         self.table.opened -= telegram.EMPTY + 1
         self.table.keep_line()  # -200 went away: the first group is called in its turn
         self.assertEqual(self.api.sent[-1][0], GROUP)
         self.table.turn = 0
         self.table.keep_line()
         self.assertIn("The table is open", self.write("/new", chat=-300), "nobody came, so anybody may")
+
+    def test_one_person_cannot_fill_the_line(self):
+        self.write("/new")
+        for n in range(30):  # a bot in thirty groups of the same person
+            self.write("/new", chat=-1000 - n, user={"id": 66})
+        self.write("/new", chat=-200, user=BOB)
+        self.assertEqual([w["chat"] for w in self.table.line], [-1000, -200])
+
+    def test_a_table_with_people_gives_way_when_somebody_waits(self):
+        self.write("/new")
+        self.table.players = [{"id": 1, "name": "Alice", "a": "x", "k": "y"}]
+        self.table.opened -= telegram.IDLE / 2
+        self.table.keep_line()
+        self.assertEqual(self.table.chat, GROUP, "nobody waits, so there is no hurry")
+        self.assertIn("your turn", self.write("/new", chat=-200, user=BOB))
+        self.table.keep_line()
+        self.assertEqual(self.table.chat, GROUP, "it still has a quarter of an hour")
+        self.table.asked -= telegram.EMPTY + 1
+        self.table.keep_line()
+        self.assertIsNone(self.table.chat)
+        self.assertEqual([c for c, _ in self.api.sent[-2:]], [GROUP, -200])
+        self.assertIn("The table is open", self.write("/new", chat=-200, user=BOB))
+
+    def test_the_dead_and_shown_cards_are_silenced(self):
+        self.write("/new")
+        self.table.running, self.table.dead = threading.current_thread(), {2}
+        def said(text, user):
+            before = len(self.api.deleted)
+            self.write(text, user=user)
+            return len(self.api.deleted) > before
+        self.assertTrue(said("it was seat 3", BOB))
+        self.assertFalse(said("I think seat 3", ALICE))
+        self.assertTrue(said('look: { "zm" : 2,"t":"R"', ALICE), "a signed role proves too much")
+        self.table.clear()
+        self.assertFalse(said("good game", BOB))
 
     def test_names_cannot_pass_for_bots(self):
         self.assertEqual(telegram.plain_name("\u202eBob\n\x07"), "Bob")

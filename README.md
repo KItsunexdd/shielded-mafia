@@ -167,7 +167,7 @@ Add the bot to a group as an admin and send `/new`, or send `/new` to the bot in
 python3 -m unittest discover -s tests -t .
 ```
 
-**Expected results:** 122 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
+**Expected results:** 128 tests pass in about half a minute, without a network. They play dozens of honest games, then cheat in more than thirty ways. Both audits, in Python and in JavaScript, must catch every one and agree on every check, and nothing a player sends may make an honest host look guilty. The browser's own Orchard code must read real testnet transactions exactly as zecd does, open nothing after a single changed byte, and notice a server that hides, moves or swaps a transaction. Without Node.js 22+ the browser tests are skipped.
 
 ### Evidence on testnet
 
@@ -204,6 +204,7 @@ Six complete games are on chain. On the [explorer](https://testnet.zecblock.com)
 **Limits of the idea:**
 
 - **The host knows the roles during the game** and could whisper them to a friend. The audit proves the game was run correctly, not that the host kept quiet. Removing this needs mental poker or multi-party computation.
+- **One person with several accounts can take several seats,** and friends can share what they know in private, as in any online game. The bot marks equal names. Play with people you know.
 - **The host plays the scripted and AI seats.** The audit proves that their ballots were counted, not that nobody told them how to vote. In our simulation with two people and four scripts, a host that steers the scripts always makes its friend win. Scripts are for practice and for filling a seat or two; with six people the host has nothing to steer.
 - **The host can stop a game** before the reveal, or prepare several in different wallets and go on with the one it likes. Players hold the promise of an abandoned game, so they notice, but nothing prevents it. A miner who finds the seed block could also discard it.
 - **The audit proves that a game was run correctly, not that it is the game you played.** Compare the promise it shows with the one in your wallet or chat.
