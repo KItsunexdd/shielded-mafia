@@ -47,7 +47,7 @@ class Host:
         self.game = rules.game_id(commit)
         self.keep(self.reveal())
         txid = self._tell_everyone("C", c=commit, r=roster, h=key, b=target, w=self.window)
-        self.say("committed", game=self.game, commit=commit, block=target, host=key[:32],
+        self.say("committed", game=self.game, commit=commit, block=target, window=self.window, host=key[:32],
                  keys={s: p["k"] for s, p in enumerate(self.roster, 1)})
         self.chain.wait(target + self.settle)
         mined = self.chain.mined_height(txid)
@@ -62,6 +62,10 @@ class Host:
             "s": s, "role": self.roles[s], "k": self.keys[s][:32], "b": self.ballots[s]})
         self.say("dealt")
 
+    def sign_link(self, facts):
+        """Signs the public part of a voting link, so nobody else can send a player to a false ballot."""
+        return f"{facts}&x={ed25519.sign(self.signer, b'voting link ' + facts.encode()).hex()}"
+
     def open(self, phase):
         self.phase = phase
         self.opened = self._tell_everyone("P", p=phase, a=sorted(self.alive), r=self.last)
@@ -74,18 +78,18 @@ class Host:
         if self.window > 2 * LAST_CALL:  # people play here, and a payment can fail silently
             self.chain.wait(self.end - LAST_CALL)
             sent, _ = protocol.collect(
-                self.chain.history(), self.game, self.phase, self.end, self.alive, self.keys)
+                self.chain.history(), self.game, self.phase, self.begin, self.end, self.alive, self.keys)
             self.say("last_call", phase=self.phase, sent=sorted(sent), missing=sorted(self.alive - set(sent)),
                      blocks=LAST_CALL)
         while True:  # the announcement itself may move to another block
             self.chain.wait(self.end + self.settle)
             self.chain.wait_mined(self.opened)
-            end = self.chain.mined_height(self.opened) + self.window
-            if end == self.end:
+            begin, self.begin = self.begin, self.chain.mined_height(self.opened)
+            self.end = self.begin + self.window
+            if begin == self.begin:
                 break
-            self.end = end
         acts, rejected = protocol.collect(
-            self.chain.history(), self.game, self.phase, self.end, self.alive, self.keys)
+            self.chain.history(), self.game, self.phase, self.begin, self.end, self.alive, self.keys)
         for seat, reason in rejected:
             self.say("ignored", seat=seat, reason=reason)
         if self.phase[0] == "N":
@@ -94,11 +98,14 @@ class Host:
             # All six seats get a memo, dead ones too, so its size and arrival say nothing.
             self._tell_each("I", lambda s: {"p": self.phase, "s": s, "f": checks.get(s)})
         else:
-            out = rules.resolve_day(self.alive, acts)
+            out = self.count(acts)
             self.say("day_over", out=out)
         self.alive.discard(out)
         self.last = {"p": self.phase, "out": out}
         return rules.winner(self.roles, self.alive)
+
+    def count(self, acts):
+        return rules.resolve_day(self.alive, acts)
 
     def finish(self, result):
         self.chain.wait_mined(self._tell_everyone("E", w=result, a=sorted(self.alive), r=self.last))
@@ -108,3 +115,14 @@ class Host:
     def reveal(self):
         """What the host publishes at the end. The viewing key is added last."""
         return {"game": self.game, "secret": self.secret, "roster": self.roster, "birthday": self.birthday}
+
+
+class CrookedHost(Host):
+    """Announces a false result of the first day, to the mafia's advantage. It exists so that the
+    audit can be seen catching a real lie on a real chain: demo --crooked."""
+
+    def count(self, acts):
+        truth = super().count(acts)
+        if self.phase != "D1":
+            return truth
+        return next(s for s in sorted(self.alive) if s != truth and self.roles[s] != "mafia")

@@ -2,7 +2,7 @@
 
 EN = {
     "committed": "Game {game}: the host is locked in. Its promise, also in your wallet:\n{commit}\nThe host's key starts with {host}.\n"
-                 "Block {block} will deal the roles. Nobody knows it yet.\n\n"
+                 "Block {block} will deal the roles. Nobody knows it yet. Every vote stays open for {window} blocks.\n\n"
                  "Players' keys. Is yours right? It is the start of the last word in your /join command.\n{keys}",
     "dealt": "Roles are in the players' shielded memos.",
     "night": "Night {n} is open for blocks {begin}-{end}.\nAlive: {alive}",
@@ -13,7 +13,7 @@ EN = {
     "ignored": "A ballot at seat {seat}'s private address was not counted: {reason}.",
     "N": "Night {n}", "D": "Day {n}",
     "seat is not alive": "this player is out", "invalid target": "nobody to vote for there",
-    "bad signature": "wrong signature", "too late": "it came too late",
+    "bad signature": "wrong signature", "too late": "it came too late", "too early": "it came before this vote was open",
     "killed": "{who} did not wake up.",
     "nobody_killed": "Everyone woke up.",
     "voted": "{who} was voted out.",
@@ -26,16 +26,19 @@ EN = {
     "help": "Shielded Mafia: the host deals roles through Zcash memos and can't cheat unnoticed.\n\n"
             "In a group:\n/new opens a table\n/begin starts the game; bots take the empty seats\n"
             "/ai buys talking AI players for one game\n"
-            "/cancel closes the table\n/link repeats the voting link\n/lang switches the language\n\n"
-            "To take a seat, open {page} and send me the /join command here, in private.",
+            "/cancel closes the table\n/link repeats the voting link\n/status: is the bot free?\n/lang switches the language\n\n"
+            "To take a seat, open {page} and send me the /join command here, in private.\n\n"
+            "No group? Send /new right here and play alone against scripts, on the same testnet.",
     "opened": "The table is open. To take a seat, message @{bot} in private.\n"
               "When everyone is in, send /begin. Scripted players fill the empty seats.",
+    "opened_alone": "A table just for you and five scripted players, on Zcash testnet.\n"
+                    "1. Open {page}, paste a new address from your testnet wallet and create a key.\n"
+                    "2. Send me the /join command it gives you.\n3. Send /begin.",
     "already": "This table is already open.",
     "not_yours": "Only the person who opened the table, or somebody who has a seat, can do that.",
     "busy": "Another game is running. One host wallet runs one game at a time.",
     "no_table": "No table is open. Send /new in a group first.",
     "private_only": "Send /join to me in private, not here: your address should not be public.",
-    "group_only": "Send this in a group.",
     "join_usage": "Open {page}, paste your testnet address and send me the command it gives you.",
     "joined": "You are in, {name}. Your role will arrive in your wallet, not in Telegram.\n"
               "After the game this address becomes public, so use a new one next time.",
@@ -64,19 +67,28 @@ EN = {
     "receipt": "AI players, paid {price_taz} TAZ: {answers} answers bought from Overpay for {cents} US cents. "
                "Moves scripted because the AI failed or was late: {scripted_instead}.",
     "ai_no_seat": "All seats are taken by people, so there is nothing to sell you.",
-    "ai_kept": "You paid for AI players and they did not play. The payment stays valid for the next table in this group.",
+    "ai_kept": "The AI players you paid for did not play, or scripts had to make most of their moves. "
+               "The payment stays valid for the next table here.",
+    "ai_wait": "Nobody's payment for AI players is in a block yet. Wait until I confirm it, or send /begin again to play with scripts. "
+               "A payment that comes later counts for the next table here.",
+    "status": "The bot is running. {table}\n{ai}",
+    "status_free": "No game is running now.",
+    "status_busy": "A game is running now.",
+    "status_ai": "AI players for one game: {price} TAZ, see /ai. Games already paid for here: {games}.",
     "ai_offer": "AI players argue, lie and vote for the empty seats in one game.\n"
                 "Price: {price} TAZ (test coins). Pay from any Zcash testnet wallet:\n{link}\n"
                 "The same as a QR code: {page}\n\n"
                 "I will confirm the payment here. Send /begin after that.\n\n"
                 "AI seats are run by an outside service. It sees the cards of its own seats "
                 "and what living players write here by day.",
-    "ai_paid": "Payment received on Zcash testnet. AI players will take the empty seats.",
+    "ai_paid": "Payment received on Zcash testnet. AI players will take the empty seats. Games paid for: {games}.",
+    "ai_part": "{rest} TAZ for AI players has arrived, which is less than the price. Send {more} TAZ more to the same address.",
+    "ai_later": "AI players can't be bought from Overpay just now. Your payment stays valid. Wait, or send /begin again to play with scripts.",
 }
 
 RU = {
     "committed": "Игра {game}: ведущий связан обещанием. Оно же пришло вам в кошельки:\n{commit}\nКлюч ведущего начинается с {host}.\n"
-                 "Роли раздаст блок {block}, его пока не знает никто.\n\n"
+                 "Роли раздаст блок {block}, его пока не знает никто. На каждое голосование даётся {window} бл.\n\n"
                  "Ключи игроков. Твой верный? Это начало последнего слова из команды /join.\n{keys}",
     "dealt": "Роли пришли игрокам тайными сообщениями.",
     "night": "Ночь {n} открыта, блоки {begin}-{end}.\nЖивы: {alive}",
@@ -87,7 +99,7 @@ RU = {
     "ignored": "Голос, пришедший на тайный адрес места {seat}, не засчитан: {reason}.",
     "N": "Ночь {n}", "D": "День {n}",
     "seat is not alive": "этот игрок выбыл", "invalid target": "такого игрока за столом нет",
-    "bad signature": "подпись не подходит", "too late": "пришёл слишком поздно",
+    "bad signature": "подпись не подходит", "too late": "пришёл слишком поздно", "too early": "пришёл до начала этого голосования",
     "killed": "{who} не просыпается.",
     "nobody_killed": "Все проснулись.",
     "voted": "Выгнали: {who}.",
@@ -100,16 +112,19 @@ RU = {
     "help": "Shielded Mafia: ведущий раздаёт роли через сообщения Zcash и не может сжульничать незаметно.\n\n"
             "В группе:\n/new открыть стол\n/begin начать; пустые места займут боты\n"
             "/ai купить говорящих ИИ-игроков на одну игру\n"
-            "/cancel закрыть стол\n/link повторить ссылку для голосования\n/lang сменить язык\n\n"
-            "Чтобы сесть за стол, открой {page} и пришли команду /join сюда, в личку.",
+            "/cancel закрыть стол\n/link повторить ссылку для голосования\n/status свободен ли бот\n/lang сменить язык\n\n"
+            "Чтобы сесть за стол, открой {page} и пришли команду /join сюда, в личку.\n\n"
+            "Нет группы? Отправь /new прямо сюда и играй один против скриптов, в том же тестнете.",
     "opened": "Стол открыт. Чтобы сесть, напиши @{bot} в личку.\n"
               "Когда все соберутся, отправьте /begin. Пустые места займут игроки-скрипты.",
+    "opened_alone": "Стол для тебя и пяти игроков-скриптов, в тестнете Zcash.\n"
+                    "1. Открой {page}, вставь новый адрес из тестового кошелька и создай ключ.\n"
+                    "2. Пришли мне команду /join, которую даст страница.\n3. Отправь /begin.",
     "already": "Стол уже открыт.",
     "not_yours": "Это может сделать только тот, кто открыл стол или уже занял место.",
     "busy": "Уже идёт другая игра. Один кошелёк ведущего ведёт одну игру.",
     "no_table": "Стол не открыт. Сначала отправьте /new в группе.",
     "private_only": "Отправь /join мне в личку, а не сюда: адрес не стоит показывать всем.",
-    "group_only": "Отправь это в группе.",
     "join_usage": "Открой {page}, вставь тестовый адрес и пришли мне команду, которую даст страница.",
     "joined": "{name}, место за тобой. Роль придёт в кошелёк, а не в Telegram.\n"
               "После игры этот адрес станет публичным, в следующий раз бери новый.",
@@ -138,14 +153,23 @@ RU = {
     "receipt": "ИИ-игроки, оплачено {price_taz} TAZ: ответов куплено у Overpay: {answers}, за {cents} цента США. "
                "Ходов по скрипту, потому что ИИ не ответил или опоздал: {scripted_instead}.",
     "ai_no_seat": "Все места заняты людьми, продавать нечего.",
-    "ai_kept": "ИИ-игроки оплачены, но не сыграли. Оплата действует для следующего стола в этой группе.",
+    "ai_kept": "Оплаченные ИИ-игроки не сыграли, или большую часть ходов за них сделали скрипты. "
+               "Оплата действует для следующего стола здесь.",
+    "ai_wait": "Оплаты за ИИ-игроков в блоках ещё нет. Подожди моего подтверждения или отправь /begin ещё раз, чтобы играть со скриптами. "
+               "Оплата, которая придёт позже, пойдёт на следующий стол здесь.",
+    "status": "Бот работает. {table}\n{ai}",
+    "status_free": "Сейчас игры нет.",
+    "status_busy": "Сейчас идёт игра.",
+    "status_ai": "ИИ-игроки на одну игру: {price} TAZ, команда /ai. Здесь уже оплачено игр: {games}.",
     "ai_offer": "ИИ-игроки спорят, врут и голосуют за пустые места в одной игре.\n"
                 "Цена: {price} TAZ (тестовые монеты). Оплата из любого тестового кошелька Zcash:\n{link}\n"
                 "То же самое QR-кодом: {page}\n\n"
                 "Я напишу сюда, когда оплата придёт. Отправляйте /begin после этого.\n\n"
                 "Местами ИИ управляет внешний сервис. Он видит карты своих мест "
                 "и то, что живые игроки пишут здесь днём.",
-    "ai_paid": "Оплата пришла в тестнете Zcash. Пустые места займут ИИ-игроки.",
+    "ai_paid": "Оплата пришла в тестнете Zcash. Пустые места займут ИИ-игроки. Оплачено игр: {games}.",
+    "ai_part": "За ИИ-игроков пришло {rest} TAZ, это меньше цены. Дошлите ещё {more} TAZ на тот же адрес.",
+    "ai_later": "Сейчас ИИ-игроков у Overpay не купить. Оплата остаётся в силе. Подождите или отправьте /begin ещё раз, чтобы играть со скриптами.",
 }
 
 TEXTS = {"en": EN, "ru": RU}

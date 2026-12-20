@@ -62,7 +62,7 @@ def order(r):
     return (r["height"], r["txid"], r["out"])
 
 
-def collect(records, game, phase, end, alive, keys):
+def collect(records, game, phase, begin, end, alive, keys):
     """Reads one phase's ballots. Returns ({seat: target}, [(seat, reason)]).
 
     Shielded payments hide their sender, so a ballot counts for a seat only if it reached
@@ -83,6 +83,8 @@ def collect(records, game, phase, end, alive, keys):
             reason = "bad signature"
         elif r["height"] > end:
             reason = "too late"
+        elif r["height"] < begin:  # nobody could know yet that this vote would open
+            reason = "too early"
         else:
             if seat not in best or data["n"] > best[seat][0]:
                 best[seat] = (data["n"], data["v"])

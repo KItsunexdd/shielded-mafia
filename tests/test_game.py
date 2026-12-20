@@ -179,7 +179,7 @@ class Ballots(unittest.TestCase):
                 "index": protocol.BALLOT_BASE + seat, "memo": memo}
 
     def read(self, *records, alive=(1, 2, 3)):
-        return protocol.collect(records, self.game, "D1", 12, set(alive), self.keys)
+        return protocol.collect(records, self.game, "D1", 9, 12, set(alive), self.keys)
 
     def test_a_vote_can_be_changed_but_not_changed_back(self):
         first, second = self.ballot(1, 2, n=1), self.ballot(1, 3, n=2, height=11)
@@ -193,6 +193,7 @@ class Ballots(unittest.TestCase):
             "seat is not alive": self.ballot(4, 2),
             "invalid target": self.ballot(1, 5),
             "too late": self.ballot(1, 2, height=13),
+            "too early": self.ballot(1, 2, height=8),  # sent before this vote was announced
         }.items():
             with self.subTest(name):
                 self.assertEqual(self.read(record), ({}, [(record["index"] - protocol.BALLOT_BASE, name)]))
@@ -570,6 +571,13 @@ class BrowserAudit(unittest.TestCase):
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
         public, memo, link, table, bad_table, bad_card = json.loads(out.stdout)
+        chain = SimNet().wallet("host")
+        host = Host(chain, [{"a": chain.address(n), "k": ed25519.public_key(bytes([n]) * 32).hex()} for n in range(1, 7)])
+        signed = host.sign_link(f"g=0badcafe&p=D2&a=1,3&h={host.key}&n=Ada%2C%20K,%D0%90")
+        script = ("const P=require(process.argv[1]),l='#'+process.argv[2];(async()=>console.log(JSON.stringify("
+                  "[await P.fromHost(l),await P.fromHost(l.replace('D2','D3')),await P.fromHost('#g=1')])))()")
+        links = subprocess.run(["node", "-e", script, str(ROOT / "web/play.js"), signed], capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(links.stdout or "0"), [True, False, False], links.stderr)
         self.assertTrue(protocol.signed(memo, public))
         self.assertEqual((protocol.parse(memo)["v"], protocol.parse(memo)["n"]), (3, 7))
         packed = link.split("memo=")[1]
@@ -591,7 +599,7 @@ class BrowserAudit(unittest.TestCase):
         self.assertIn("did not sign", warning)
         self.assertEqual(page["bill"], [False, "zcash:utest1" + "q" * 60 + "?amount=0.005"])
         first, role, second, answer, future, kept, lies = page["stories"]
-        self.assertEqual(lies, 2)
+        self.assertEqual(lies, 3)  # two contradictions and an answer for a night nobody played
         self.assertEqual([first, second, kept], ["", "", "citizen"])
         self.assertTrue("two different memos" in role and "two different memos" in answer and "has not been played" in future)
         before, after, answer, again, unsure, first, used = page["links"]  # a stranger's link must not turn the page against the host
@@ -611,6 +619,15 @@ class BrowserAudit(unittest.TestCase):
         self.assertIn("Not checked yet", unchecked)
         self.assertIn("signed with another key", rest[0])
         self.assertEqual((offered, rest[1:]), (0, [3, 1, "", 3, "utest1ballot", True]))
+        good, *forged, kept = page["edited"]
+        self.assertEqual(good, [3, "", 1])
+        for case in forged:  # names, round, players or signature changed by somebody else
+            self.assertIn("did not sign this voting link", case[1])
+            self.assertEqual((case[0], case[2]), (0, 1))
+        self.assertEqual(kept, 1)
+        same, again, other, back, lie, told = page["promises"]
+        self.assertEqual((same, again, told), ("", "", 3))
+        self.assertTrue("different host keys" in other and "different host keys" in back and "two different memos" in lie)
         self.assertEqual(page["trapped"], [0, 0])  # under a warning the page offers no vote at all
         self.assertEqual(page["till"][:2], [True, True])  # the payment page shows no role, and a used key no /join
         self.assertIn("create a new one", page["till"][2])
@@ -640,17 +657,39 @@ class BrowserAudit(unittest.TestCase):
         for name in json.loads(out.stdout):
             self.assertNotRegex(name, "[A-Za-z]")
 
+    def test_browser_reads_real_transactions_like_zecd(self):
+        out = subprocess.run(["node", str(ROOT / "tests/orchard.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        seen = json.loads(out.stdout)
+        self.assertTrue(seen["hash"] and all(seen["ballots"]))
+        self.assertFalse(any(seen["foreign"]))
+        self.assertEqual(sorted(seen["same"]), [[1, True], [6, True]])  # one ballot, six roles
+        self.assertEqual((seen["stranger"], set(seen["forged"])), (0, {0}))
+
+    def test_a_stranger_with_the_published_key_cannot_frame_the_host(self):
+        net = SimNet()
+        table, players = net.wallet("host"), net.wallet("players")
+        bots = [Bot(players, s, 5) for s in range(1, rules.SEATS + 1)]
+        reveal = play(Host(table, [b.entry for b in bots], say=quiet), bots, say=quiet)
+        role = next(protocol.parse(r["memo"]) for r in table.history() if '"t":"R"' in r["memo"])
+        table.send([(players.address(1), protocol.seal(bytes(32), "R", reveal["game"], s=role["s"], role=role["role"], k=role["k"], b=players.address(2)))])
+        net.mine()  # the wallet software can't tell this memo from the host's own
+        self.assertEqual(failures(verify.transcript(table, reveal)), [])
+
     def test_published_testnet_games_pass(self):
         shown = (ROOT / "web/real.js").read_text()  # the site must show these same games
         shown = json.loads(shown[shown.index("{"):].rstrip().rstrip(";"))
-        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table"}
+        files = {"real": "testnet-game", "live": "live-table", "ai": "ai-table", "latest": "latest-table", "lied": "crooked-host"}
         self.assertEqual(set(shown), set(files))
         for name, file in files.items():
             with self.subTest(file):
                 data = json.loads((ROOT / f"examples/{file}.json").read_text())
                 self.assertEqual(data["network"], "testnet")
-                self.assertEqual(failures(data), [])
                 self.assertEqual(shown[name], data)
+                if name == "lied":  # one published host lied on a real chain, and must be caught
+                    self.assertIn("D1: the announced result matches the signed ballots", failures(data))
+                else:
+                    self.assertEqual(failures(data), [])
 
     def test_browser_games_pass_the_python_audit(self):
         script = ("const{autoplay,CHEATS}=require(process.argv[1]);(async()=>{const o=[];"

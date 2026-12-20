@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://zcash-testnet.chainsafe.dev https://api.testnet.cipherscan.app">
 <meta property="og:title" content="Shielded Mafia: the host is a suspect too">
 <meta property="og:description" content="Replay a real game from Zcash testnet and check every word of the host.">
 <meta property="og:image" content="https://kitsunexdd.github.io/shielded-mafia/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <title>Shielded Mafia: audit a game</title>
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=6">
 </head>
 <body>
 <div class="wrap">
@@ -18,19 +18,21 @@
   <h1 data-t="title"></h1>
   <p class="lead" data-t="lead"></p>
   <div class="row">
-    <button class="main" id="real" data-t="real"></button>
-    <button id="live" data-t="live"></button>
+    <button class="main" id="latest" data-t="latest"></button>
+    <button id="lied" data-t="lied"></button>
     <button id="ai" data-t="ai"></button>
-    <button id="latest" data-t="latest"></button>
+    <button id="live" data-t="live"></button>
+    <button id="real" data-t="real"></button>
     <label class="button file"><span data-t="open"></span><input id="file" type="file" accept="application/json,.json"></label>
-    <button id="cheat" data-t="cheat" hidden></button>
   </div>
+  <div class="row next"><button class="main" id="rebuild" data-t="chain" hidden></button><button id="cheat" data-t="cheat" hidden></button></div>
+  <p id="scan" role="status"></p>
   <div id="verdict" class="ask" role="status"></div>
   <div id="result" hidden>
     <h2 data-t="roles"></h2><p data-t="replay"></p>
     <div class="row replay"><button id="prev" data-t="prev"></button><button class="main" id="nextStep" data-t="nextStep"></button><b id="where" aria-live="polite"></b></div>
     <div class="facts" id="seats"></div>
-    <h2 data-t="steps"></h2><div class="scroll"><table><thead><tr><th data-t="phase"></th><th data-t="blocks"></th><th data-t="ballots"></th><th data-t="left"></th></tr></thead><tbody id="steps"></tbody></table></div>
+    <h2 data-t="steps"></h2><div class="scroll"><table><thead><tr><th data-t="phase"></th><th data-t="blocks"></th><th data-t="ballots"></th><th data-t="left"></th><th data-t="claimed"></th></tr></thead><tbody id="steps"></tbody></table></div>
     <h2 data-t="checks"></h2><ul id="checks" class="checks"></ul>
     <h2 data-t="memoTitle"></h2><label for="memo" data-t="memoText"></label>
     <textarea id="memo" rows="3" spellcheck="false" autocomplete="off"></textarea>
@@ -40,10 +42,12 @@
   </div>
 </main>
 </div>
-<script src="verify.js"></script>
-<script src="checks.js"></script>
-<script src="faces.js"></script>
-<script src="real.js"></script>
-<script src="audit.js"></script>
+<script src="verify.js?v=6"></script>
+<script src="checks.js?v=6"></script>
+<script src="orchard.js?v=6"></script>
+<script src="chain.js?v=6"></script>
+<script src="faces.js?v=6"></script>
+<script src="real.js?v=6"></script>
+<script src="audit.js?v=6"></script>
 </body>
 </html>

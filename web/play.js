@@ -38,7 +38,7 @@
 
   const name = text => { try { return decodeURIComponent(text).slice(0, 32); } catch { return ""; } };
 
-  // The bot's link carries only public facts: #g=<game>&p=<phase>&a=<living seats>&h=<host key>&n=<names>
+  // The bot's link carries only public facts: #g=<game>&p=<phase>&a=<living seats>&h=<host key>&n=<names>&x=<signature>
   function table(hash) {
     const q = new URLSearchParams(hash.replace(/^#/, ""));
     const alive = (q.get("a") || "").split(",").filter(Boolean).map(Number);
@@ -48,12 +48,18 @@
           names: hash.match(/[#&]n=([^&]*)/)?.[1].split(",").map(name) || [] } : null;
   }
 
+  // The host signs its links. Otherwise any player could post one with swapped names or a wrong round.
+  async function fromHost(hash) {
+    const [, facts, sign] = hash.match(/^#(.+)&x=([0-9a-f]{128})$/) || [], host = facts && table(hash)?.host;
+    return !!host && root.ShieldedMafia.checked("voting link " + facts, sign, host);
+  }
+
   // The bot's payment link: #pay=<address>&amount=<TAZ>. Returns a request a wallet can open.
   function bill(hash) {
     const m = hash.match(/^#pay=(utest1[a-z0-9]{50,400})&amount=(0\.[0-9]{1,8})$/);
     return m && `zcash:${m[1]}?amount=${m[2]}`;
   }
 
-  root.Play = { newKey, seal, ballot, link, read, doubt, table, bill };
+  root.Play = { newKey, seal, ballot, link, read, doubt, table, fromHost, bill };
   if (typeof module !== "undefined") module.exports = root.Play;
 })(globalThis);

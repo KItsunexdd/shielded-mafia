@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version: "22"}
       - run: python -m unittest discover -s tests -t .
-      - run: for game in examples/*.json; do python -m shielded_mafia verify "$game" || exit 1; done
+      - run: for game in examples/*.json; do [ "$game" = examples/crooked-host.json ] || python -m shielded_mafia verify "$game" || exit 1; done
+      - run: "! python -m shielded_mafia verify examples/crooked-host.json"  # this host lied on testnet
   pages:
     needs: test
     if: github.event_name == 'push'

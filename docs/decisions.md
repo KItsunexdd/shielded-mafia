@@ -40,6 +40,10 @@
 | The player says *what* the host did, not only whether it cheated | A yes or no is a coin flip. Four answers with the evidence beside them are a question one can reason about |
 | A last call before each phase closes | On a live table a payment can fail without a word. Four blocks before the end the bot tells the group how many ballots are in blocks, and tells each person in private whether theirs is. It never says what a ballot holds |
 | The bot names the roles after the reveal | The viewing key is public by then, and players want to know who the mafia was without opening a file |
+| The host signs the voting link, and an early ballot doesn't count | A seventh review edited the bot's link: swapped names made a player vote for the wrong person, and a wrong round let a vote wait for a later day. Both audits passed, because the ballot itself was genuine |
+| The audit page reads the chain itself | It used to check only a file, so a judge had to install zecd to see anything real. Now it fetches blocks and opens the memos with the published key, in plain JavaScript without libraries |
+| A host that lies on testnet | Tests had caught a liar thousands of times, a real chain never. Now one published game must fail |
+| Sales count what a group paid, not invoices | One payment per invoice lost the money of a second payer and of anybody who opened an old link. Now the group has one address, and owes nothing only when games delivered match coins received |
 | No betting | Out of scope and against the event rules |
 
 ## Three bugs only a real run could show

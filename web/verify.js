@@ -39,17 +39,19 @@
 
   const unhex = t => Uint8Array.from(t.match(/../g), b => parseInt(b, 16));
   const known = new Map(); // point -> is it good
-  async function signed(memo, publicKey) { // the signature covers everything before it
+  function signed(memo, publicKey) { // the signature covers everything before it
+    const at = memo.lastIndexOf(',"x":"');
+    return checked(memo.slice(0, at), memo.slice(at + 6, at + 134), publicKey);
+  }
+  async function checked(text, signature, publicKey) {
     try {
       const key = await crypto.subtle.importKey("raw", unhex(publicKey), "Ed25519", false, ["verify"]);
-      const at = memo.lastIndexOf(',"x":"');
       // Browsers disagree about signatures with a point outside the main group. An honest signer never makes one.
-      for (const point of [publicKey, memo.slice(at + 6, at + 70)]) {
+      for (const point of [publicKey, signature.slice(0, 64)]) {
         if (!known.has(point)) known.set(point, validKey(point));
         if (!known.get(point)) return false;
       }
-      return await crypto.subtle.verify("Ed25519", key, unhex(memo.slice(at + 6, at + 134)),
-        new TextEncoder().encode(memo.slice(0, at)));
+      return await crypto.subtle.verify("Ed25519", key, unhex(signature), new TextEncoder().encode(text));
     } catch { return false; }
   }
 
@@ -82,14 +84,14 @@
     roster.every(p => validKey(p.k));
 
   // The highest counter wins, so a vote can be changed and the host can't undo the change.
-  async function collect(records, game, phase, end, alive, roster) {
+  async function collect(records, game, phase, begin, end, alive, roster) {
     const best = {}, rejected = [];
     for (const r of [...records].sort(byOrder)) {
       const d = r.dir === "in" ? parse(r.memo) : null;
       if (!d || d.t !== "A" || d.g !== game || d.p !== phase) continue;
       const seat = (r.index || 0) - BALLOT_BASE;
       const reason = !alive.has(seat) ? "seat is not alive" : d.v !== 0 && !alive.has(d.v) ? "invalid target"
-        : !await signed(r.memo, roster[seat - 1].k) ? "bad signature" : r.height > end ? "too late" : null;
+        : !await signed(r.memo, roster[seat - 1].k) ? "bad signature" : r.height > end ? "too late" : r.height < begin ? "too early" : null;
       if (reason) rejected.push([seat, reason]);
       else if (!best[seat] || d.n > best[seat][0]) best[seat] = [d.n, d.v];
     }
@@ -218,7 +220,7 @@
       if (!check(`${p.p}: opened in turn, for everybody`, complete && result === null && p.p === phase &&
         commit.w >= 2 && r.height > closed, "bad phase announcement")) return;
       closed = r.height + commit.w; n++;
-      const { acts, rejected } = await collect(records, game, phase, closed, alive, roster);
+      const { acts, rejected } = await collect(records, game, phase, r.height, closed, alive, roster);
       let out;
       if (phase[0] === "N") {
         const night = await nightResult(seed, phase, roles, alive, acts), [answers, private_] = mail("I", phase);
@@ -241,7 +243,7 @@
       `host said ${said.w}, chain says ${result}`);
   }
 
-  root.ShieldedMafia = { verify, held, deal, nightResult, dayResult, winner, phases, collect, parse, signed, validKey,
+  root.ShieldedMafia = { verify, held, deal, nightResult, dayResult, winner, phases, collect, parse, signed, checked, validKey,
     rosterHash, commitment, gameId, gameSeed, BALLOT_BASE };
   if (typeof module !== "undefined") module.exports = root.ShieldedMafia;
 })(globalThis);

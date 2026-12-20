@@ -80,23 +80,38 @@ class Table:
         self.langs, self.patience = {}, 1
         self.retire, self.settle, self.overpay = retire, settle, overpay
         self.used = {p["k"] for f in self.folder.glob("game-*.json") for p in json.loads(f.read_text())["reveal"].get("roster", [])}
-        # A sale belongs to the group and outlives a cancelled table, a failed game and a restart.
+        # {chat: {"index": its address, "games": how many were delivered}}. Everything a group ever paid
+        # to its address counts, so a second payment, an old link, a cancelled table or a restart loses nothing.
         self.ledger = self.folder / "sales.json"
         self.sales = json.loads(self.ledger.read_text()) if self.ledger.exists() else {}
         self.clear()
 
-    def sale(self, chat, index=None, paid=False):
-        """Writes down an invoice or a payment. Without an index the sale is delivered and closed."""
-        if index is None:
-            self.sales.pop(str(chat), None)
-        else:
-            self.sales[str(chat)] = {"index": index, "paid": paid}
+    def save_sales(self):
         self.folder.mkdir(exist_ok=True)
-        self.ledger.write_text(json.dumps(self.sales))
+        fresh = self.ledger.with_suffix(".new")
+        fresh.write_text(json.dumps(self.sales))
+        fresh.replace(self.ledger)  # never half-written
+
+    def owed(self, chat):
+        """How many paid games this group is still to get, and the zatoshis left over."""
+        sale = self.sales.get(str(chat))
+        if not sale or self.overpay is None:
+            return 0, 0
+        games, rest = divmod(self.bank.received(sale["index"]), round(AI_PRICE * 10**8))
+        return games - sale.get("games", 0), rest
+
+    def account(self, chat, game, receipt, delivered):
+        """Writes an AI game in the books, see `sales` in cli.py. Only a delivered one uses up a payment."""
+        if delivered:
+            self.sales[str(chat)]["games"] = self.sales[str(chat)].get("games", 0) + 1
+            self.save_sales()
+        with open(self.folder / "sales.log", "a") as log:
+            log.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M"), "game": game, "delivered": delivered, **receipt}) + "\n")
 
     def clear(self):
         self.chat, self.players, self.running, self.link = None, [], None, None
-        self.invoice, self.paid, self.owner = None, False, None
+        self.paid, self.offered, self.part, self.owner = False, False, 0, None
+        self.later = False  # paid, but Overpay can't deliver today
         self.speakers, self.talk = {}, []  # only at tables with AI players, see run()
 
     def send(self, chat, key, **values):
@@ -118,6 +133,9 @@ class Table:
 
     def on_message(self, message):
         text, chat, user = message.get("text") or "", message["chat"], message.get("from") or {}
+        if "migrate_to_chat_id" in message and str(chat["id"]) in self.sales:  # the group got a new number, its payments stay
+            self.sales[str(message["migrate_to_chat_id"])] = self.sales.pop(str(chat["id"]))
+            self.save_sales()
         if user.get("is_bot"):
             return
         if not text.startswith("/"):
@@ -145,11 +163,13 @@ class Table:
             elif command == "link":
                 ours = here == self.chat or private and any(p["id"] == user.get("id") for p in self.players)
                 self.send(here, "vote", link=self.link) if self.link and ours else self.send(here, "no_link")
-            elif command in ("new", "begin", "cancel", "ai"):
-                if private:
-                    self.send(here, "group_only")
-                else:
-                    getattr(self, command)(here, user.get("id"))
+            elif command in ("new", "begin", "cancel", "ai"):  # in private too: a table for one, against scripts
+                getattr(self, command)(here, user.get("id"))
+            elif command == "status":
+                sells = self.overpay is not None and self.overpay.ready()
+                self.send(here, "status", table=say(self.lang(here), "status_busy" if self.running or self.chat not in (None, here) else "status_free"),
+                          ai=say(self.lang(here), "status_ai", price=AI_PRICE, games=max(0, self.owed(here)[0]))
+                          if sells else say(self.lang(here), "ai_off"))
 
     def forget(self, chat, message_id):
         try:
@@ -162,17 +182,15 @@ class Table:
         return user != self.owner and all(p["id"] != user for p in self.players)
 
     def new(self, chat, user=None):
-        if self.running or self.chat not in (None, chat) and time.time() - self.opened < (IDLE if self.players else EMPTY):
+        waits = IDLE if self.players and not (self.chat or 0) > 0 else EMPTY  # one person alone can't hold the bot for hours
+        if self.running or self.chat not in (None, chat) and time.time() - self.opened < waits:
             return self.send(chat, "busy")
         if self.chat == chat:
             return self.send(chat, "already")
         self.clear()
         self.chat, self.owner, self.opened = chat, user, time.time()
-        owed = self.sales.get(str(chat), {})
-        self.invoice, self.paid = owed.get("index"), owed.get("paid", False)
-        self.send(chat, "opened", bot=self.username)
-        if self.paid:
-            self.send(chat, "ai_paid")
+        self.send(chat, "opened_alone", page=f"{self.page}/play.html") if chat == user else self.send(chat, "opened", bot=self.username)
+        self.check_sale()
 
     def cancel(self, chat, user=None):
         if self.chat == chat and not self.running:
@@ -183,31 +201,40 @@ class Table:
 
     def ai(self, chat, user=None):
         if self.chat != chat or self.running:
-            return self.send(chat, "ai_off" if self.overpay is None else "no_table")
+            return self.send(chat, "ai_off" if self.overpay is None else "busy" if self.running else "no_table")
         if self.paid:
-            return self.send(chat, "ai_paid")
+            return self.send(chat, "ai_paid", games=self.owed(chat)[0])
         if self.overpay is None or not self.overpay.ready():  # never sell what we can't deliver
             return self.send(chat, "ai_off")
         if len(self.players) == rules.SEATS:
             return self.send(chat, "ai_no_seat")
-        if self.invoice is None:  # a new address per sale tells us which table paid
-            self.invoice = 10**6 + secrets.randbelow(10**9)
-            self.sale(chat, self.invoice)
-        address = self.bank.address(self.invoice)
+        if str(chat) not in self.sales:  # an address per group tells us who paid
+            self.sales[str(chat)] = {"index": 10**6 + secrets.randbelow(10**9), "games": 0}
+            self.save_sales()
+        self.offered = True
+        address = self.bank.address(self.sales[str(chat)]["index"])
         self.send(chat, "ai_offer", price=AI_PRICE, link=f"zcash:{address}?amount={AI_PRICE}",
                   page=f"{self.page}/play.html#pay={address}&amount={AI_PRICE}")
 
     def check_payment(self):
         with self.lock:
-            if self.invoice is None or self.paid or self.running:
-                return
-            if self.bank.received(self.invoice) >= round(AI_PRICE * 10**8):
-                self.paid = True
-                self.sale(self.chat, self.invoice, paid=True)
-                self.send(self.chat, "ai_paid")
+            self.check_sale()
+
+    def check_sale(self):
+        if self.chat is None or self.paid or self.running:
+            return
+        games, rest = self.owed(self.chat)
+        if games > 0:
+            self.paid = True
+            self.send(self.chat, "ai_paid", games=games)
+        elif rest > self.part:  # somebody sent less than the price
+            self.send(self.chat, "ai_part", rest=f"{rest / 10**8:.8f}".rstrip("0"), more=f"{AI_PRICE - rest / 10**8:.8f}".rstrip("0"))
+        self.part = rest
 
     def outsider(self, user):
         """Seats are for people in the group. If Telegram won't say (the bot is no admin), let them in."""
+        if self.chat > 0:  # somebody's private table
+            return user != self.chat
         try:
             return (self.api("getChatMember", chat_id=self.chat, user_id=user) or {}).get("status") in ("left", "kicked")
         except ChainError:
@@ -249,19 +276,26 @@ class Table:
             return self.send(chat, "busy")
         if self.stranger(user):
             return self.send(chat, "not_yours")
+        self.check_sale()
+        if self.paid and not self.later and not self.overpay.ready():  # the payment waits for a day when we can deliver
+            self.later = True
+            return self.send(chat, "ai_later")
+        if self.offered and not self.paid:  # a payment may be on its way
+            self.offered = False
+            return self.send(chat, "ai_wait")
         self.send(chat, "starting")
-        self.running = threading.Thread(target=self.run, args=(chat, list(self.players), self.paid), daemon=True)
+        self.running = threading.Thread(target=self.run, args=(chat, list(self.players), self.paid and not self.later), daemon=True)
         self.running.start()
 
     def run(self, chat, people, smart=False):
         lang, table, kept, owed = self.lang(chat), None, None, smart
-        smart = smart and len(people) < rules.SEATS
-        self.used |= {p["k"] for p in people}
+        smart = smart and self.overpay is not None and len(people) < rules.SEATS
         self.folder.mkdir(exist_ok=True)
 
         def keep(state):
             """The secret that proves the host honest must survive a crash."""
             nonlocal kept
+            self.used |= {p["k"] for p in people}  # from here on the players' pages know this game
             kept = self.folder / f"open-{state['game']}.json"
             with os.fdopen(os.open(kept, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
                 json.dump({"chat": chat, "wallet": getattr(table, "name", None), "reveal": state}, f)
@@ -289,7 +323,8 @@ class Table:
                 if key == "opened" and any(s in live for s in data["alive"]):
                     alive = ",".join(map(str, data["alive"]))
                     nicks = ",".join(urllib.parse.quote(names[s], safe="") for s in sorted(names))
-                    self.link = f"{self.page}/play.html#g={host.game}&p={data['phase']}&a={alive}&h={host.key}&n={nicks}"
+                    self.link = f"{self.page}/play.html#" + host.sign_link(
+                        f"g={host.game}&p={data['phase']}&a={alive}&h={host.key}&n={nicks}")
                     self.send(chat, "vote", link=self.link)
                 if key == "last_call":  # in private: only that a ballot came, never what it says
                     for s in (s for s in data["sent"] + data["missing"] if s in live):
@@ -298,7 +333,7 @@ class Table:
 
             host = Host(table, [entries[s] for s in sorted(seats)], announce, window=self.window, delay=8,
                         settle=self.settle, keep=keep)
-            reveal = play(host, bots, announce, heard=lambda: self.talk[-12:])
+            reveal = play(host, bots, announce, heard=lambda: recent(self.talk))
             data = {"network": "testnet", **verify.transcript(table, reveal)}
             if smart:
                 data["ai"] = {"price_taz": AI_PRICE, "orders": self.overpay.orders, "cents": round(self.overpay.spent, 4),
@@ -315,9 +350,9 @@ class Table:
                 self.send(chat, "receipt", **{k: v for k, v in data["ai"].items() if k != "orders"})
             self.publish(chat, path)
             kept.unlink()
-            if smart and any(b.thoughts for b in bots):
-                owed = False
-                self.sale(chat)
+            if smart:
+                owed = data["ai"]["answers"] < max(1, data["ai"]["scripted_instead"])
+                self.account(chat, host.game, data["ai"], not owed)
             try:
                 self.retire(table)
             except ChainError as error:  # only leftover test coins are at stake
@@ -349,9 +384,9 @@ class Table:
         try:
             name = state["wallet"]
             data["reveal"]["ufvk"] = table.viewing_key() if table else wallets.viewing_key(name)
-            again = False
             if table:
                 data = {"network": "testnet", "unfinished": True, **verify.transcript(table, data["reveal"])}
+            again = False
         except ChainError as error:  # the secret alone still proves which promise was made
             print(error, file=sys.stderr)
         path = self.folder / f"game-{state['reveal']['game']}.json"
@@ -369,6 +404,16 @@ class Table:
             except (ChainError, OSError) as error:
                 print(error, file=sys.stderr)
             self.open_books(kept, table)
+
+
+def recent(talk, each=3):
+    """The newest lines of every speaker, in order, so that nobody can drown out the others."""
+    kept, count = [], {}
+    for line in reversed(talk):
+        count[line["seat"]] = count.get(line["seat"], 0) + 1
+        if count[line["seat"]] <= each:
+            kept.insert(0, line)
+    return kept
 
 
 def read_secret(key, path=".env"):
@@ -389,7 +434,7 @@ def serve(page, window):
     me = api("getMe")
     bank = wallets.start(wallets.BANK)
     table = Table(api, me["username"], bank, lambda: wallets.new_game(bank), page, window, "games",
-                  Overpay(key) if key else None, lambda used: wallets.retire(used, bank), settle=2)
+                  Overpay(key, book="games/spending.json") if key else None, lambda used: wallets.retire(used, bank), settle=2)
     table.open_old_books()
     print(f"@{me['username']} is running. Press Ctrl+C to stop.")
     offset = 0

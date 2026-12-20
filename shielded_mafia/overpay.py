@@ -5,6 +5,7 @@ answers and the public history. Overpay and its model provider see that prompt.
 """
 import http.client
 import json
+import pathlib
 import time
 import urllib.error
 import urllib.request
@@ -20,11 +21,14 @@ GAME_CENTS = 100  # the most one game may cost; after that the seats play script
 
 
 class Overpay:
-    def __init__(self, token, base="https://overpay.com/api/v1", poll=1.5, timeout=60):
+    def __init__(self, token, base="https://overpay.com/api/v1", poll=1.5, timeout=60, book=None):
         self.token, self.base, self.poll, self.timeout = token, base, poll, timeout
         self.spent = 0  # cents in this game, counting the full cap until the real price is known
         self.orders = []  # their ids in this game, for the receipt
         self.today = (None, 0)  # the day and its cents, counted the same way
+        self.book = book and pathlib.Path(book)  # keeps that number when the bot restarts
+        if self.book and self.book.exists():
+            self.today = tuple(json.loads(self.book.read_text()))
 
     def _call(self, path, body=None):
         request = urllib.request.Request(
@@ -52,7 +56,12 @@ class Overpay:
     def _day(self, cents=0):
         day, spent = self.today
         now = time.strftime("%Y-%m-%d")
-        self.today = now, (spent if day == now else 0) + cents
+        self.today = now, max(0, (spent if day == now else 0) + cents)  # a refund from yesterday changes nothing today
+        if self.book and cents:
+            self.book.parent.mkdir(exist_ok=True)
+            fresh = self.book.with_suffix(".new")
+            fresh.write_text(json.dumps(self.today))
+            fresh.replace(self.book)
         return self.today[1]
 
     def think(self, prompt):

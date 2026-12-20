@@ -9,6 +9,8 @@ def transcript(chain, reveal):
     records = chain.history()
     said = [d for r in sorted(records, key=protocol.order) if r["dir"] == "out" and (d := protocol.parse(r["memo"]))]
     blocks = [d["b"] for d in said if d["t"] == "C"]
+    # After the end the viewing key is public, and with it anybody can write a memo that looks sent by this wallet.
+    said = said[:next((i for i, d in enumerate(said) if d["t"] == "E"), len(said))]
     told = {d["s"]: d["b"] for d in said if d["t"] == "R"}
     return {"reveal": reveal, "records": records,
             # The ballot addresses players were given, as far as they lead to this wallet.
@@ -156,7 +158,7 @@ def _verify(data, checks, timeline):
                      and commit["w"] >= 2 and opened["height"] > closed, "bad phase announcement"):
             return
         closed = opened["height"] + commit["w"]
-        acts, rejected = protocol.collect(records, game, phase, closed, alive, keys)
+        acts, rejected = protocol.collect(records, game, phase, opened["height"], closed, alive, keys)
         if phase[0] == "N":
             out, truth = rules.resolve_night(seed, phase, roles, alive, acts)
             answers, delivered = mail("I", phase)

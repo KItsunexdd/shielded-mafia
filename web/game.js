@@ -1,15 +1,15 @@
 "use strict";
 const T = {
 en: {
-  other: "Русский", otherShort: "RU", soundOn: "Sound: on", soundOff: "Sound: off", friends: "Playing with friends on Zcash testnet? This is the page every player uses.", navReal: "A real testnet game", navShort: "Real game",
+  other: "Русский", otherShort: "RU", soundOn: "Sound: on", soundOff: "Sound: off", friends: "Playing for real, on Zcash testnet? Open the player page.", navReal: "A real testnet game", navShort: "Real game",
   title: "Mafia where the host is a suspect too.",
-  lead: "Find the mafia among five players. Then decide whether the host cheated. Its promise is locked in a block before the cards are dealt, so its lies leave proof.",
+  lead: "Play Mafia against five bots. Then judge the host: did it deal and count honestly? It is bound to a secret before the cards are dealt, so a lie can be proven afterwards.",
   start: "Take a seat", crooked: "Face a crooked host", card: "Your card:", cards: { any: "Any", detective: "Detective", mafia: "Mafia" }, practice: "Practice table: the network is simulated in your browser. The signatures and the audit are real. Takes about two minutes.",
   score: "Games: {games}. Won: {won}. Right about the host: {right}.",
   how1: "The host locks in", how1text: "Before any roles exist, the host publishes a hash of its secret. A future block decides the deal.",
   how2: "Memos stay sealed", how2text: "Your role and your vote travel as encrypted Zcash memos. Outsiders see only that something was sent.",
-  how3: "Everything opens", how3text: "After the game the host publishes its secret and one viewing key. Anyone can replay every move. A host that refuses has something to hide.",
-  logTitle: "At the table", chainTitle: "What outsiders see", chainText: "Each dot is a shielded transaction. No sender, no amount, no memo.",
+  how3: "Everything opens", how3text: "After the game the host publishes its secret and one viewing key. Anyone can replay every move. If it refuses, nothing is proven, but everybody sees the refusal.",
+  logTitle: "At the table", chainTitle: "What outsiders see", chainText: "On Zcash, each dot would be a shielded transaction: no sender, no amount, no memo. This table only simulates them.",
   names: ["Ada", "Boris", "Clara", "Dan", "Emir"], me: "You", meToo: "you", votedMe: "The table has spoken. You are out.", next2: "To the table", you: "you", block: "block {n}",
   locked: "I promise to play fair. My promise is in block {block}: {hash}…",
   dealt: "Roles are dealt. Open yours and keep it to yourself.",
@@ -19,7 +19,7 @@ en: {
   rules: "Six players: one mafia, one detective, four citizens. The town wins when the mafia is out. The mafia wins when only two are left.",
   go: "Start the night", mafia: "mafia", detective: "detective", citizen: "citizen",
   night: "Night {n}. Everyone, close your eyes.", day: "Day {n}. Somebody here is lying.",
-  act: { mafia: "Pick your victim.", detective: "Pick whom to check.", citizen: "Seal a hunch: who is the mafia? No player can read it until the books open. Every player sends a ballot at night, so outsiders can't tell who kills." },
+  act: { mafia: "Pick your victim.", detective: "Pick whom to check.", citizen: "Who is the mafia? Seal your guess. It stays hidden until the end. Everybody sends a ballot at night, so nobody can tell who is killing." },
   blank: "No idea, send a blank", sealing: "Ballots are sealed and on their way…",
   victim: "The night took {who}.", noVictim: "Everyone woke up.", voted: "The table has spoken. {who} is out.", noVote: "Nobody leaves today.",
   answerBad: "{who} is the mafia.", answerGood: "{who} is not the mafia.", noteBad: "Only you know: {who} is the mafia.", noteGood: "Only you know: {who} is not the mafia.", answerTitle: "A sealed answer for you",
@@ -28,7 +28,7 @@ en: {
     checkedBad: "I checked {who}. Mafia.", checkedGood: "I checked {who}. Not mafia.", suspects: "I suspect {who}.", trusts: "I trust {who}.", whyAccused: "{who} accuses me for nothing.", whyAccusedMe: "You accuse me for nothing.", whyChecked: "I believe {who}.", whyAgree: "{who} has a point.", whyAgreeMe: "You have a point.", whyVote: "That vote didn't add up.", whyWrong: "They were wrong about {who}.", silent: "I have nothing to say.", denies: "That's a lie. I'm clean.",
   speak: "Your turn to speak.", sSuspect: "I suspect…", sTrust: "I trust…", sBad: "I checked, mafia…", sGood: "I checked, clean…", bluff: "You are not the detective, so “I checked” is a bluff. Bluffing is allowed.", sNothing: "Stay silent", about: "{what} Pick a player.", back: "Back",
   vote: "Vote somebody out.", nobody: "Nobody", votedFor: "I voted for {who}.", votedNone: "I voted for nobody.", mine: "your vote: {who}", mineNone: "your vote: nobody",
-  counts: "The host counted: {counts}.", compare: "Compare the two columns. One vote moved from row to row? The mafia lied about its vote. Two or more moved? The host lied about the count.", target: "Against", byHost: "The host counted", byVoices: "The players say", sayVote: "Say whom you voted for. You may lie, but the table compares.", truth: "The truth: {who}", accuse: "The host is lying. Open the books!", accused: "The host must open the books. The table plays on to the end…", next: "Next night", finish: "See how it ended",
+  counts: "The host counted: {counts}.", compare: "Do the columns match? If one vote sits in another row, the mafia lied about its own vote. If two or more do, the host lied about the count.", target: "Against", byHost: "The host counted", byVoices: "The players say", sayVote: "Say whom you voted for. You may lie, but the table compares.", truth: "The truth: {who}", accuse: "The host is lying. Open the books!", accused: "The host must open the books. The table plays on to the end…", next: "Next night", finish: "See how it ended",
   dead: "You are out. Watch the rest, or jump to the end.", watch: "Keep watching", skip: "Jump to the end", out: "out",
   townWins: "The town wins.", mafiaWins: "The mafia wins.", drawWins: "Nobody wins.", youWon: "You won.", youLost: "You lost.",
   ask: "The books are open. What did the host do?", askText: "Everything you need is below. The audit checks the same things.", proofPromise: "1. The promise", proofVotes: "2. The votes", proofAnswers: "3. Your night answers", noAnswers: "Only the detective gets answers.", told: "Night {n}: the host told you {who} is the mafia. The card says: {card}.", toldNot: "Night {n}: the host told you {who} is not the mafia. The card says: {card}.", dayN: "Day {n}",
@@ -42,18 +42,18 @@ en: {
     check: "The host lied to the detective about {about}. The sealed answer doesn't match the cards." },
   clue: "How you could have known: ", clueRole: "the two hashes were different.", clueVote: "on day {n} the host's count contradicted {k} spoken votes. One liar is the mafia, more than one is the host.",
   clueBad: "what you were told about {about} didn't match the card.", clueHidden: "you couldn't, this time. Only the audit sees such a lie.", clueFair: "every count, answer and hash matched.",
-  passed: "Checks passed: {n}", again: "Play again", file: "Save this game file", real: "See a real game on Zcash testnet",
+  passed: "Checks passed: {n}", again: "Play again", file: "Save this game file", mineAudit: "Replay this game in the audit", real: "See a real host caught on Zcash testnet",
   noKeys: "This browser can't make Ed25519 keys. Please use a current version of Chrome, Firefox or Safari.", broken: "Something went wrong. Please start a new game." },
 ru: {
-  other: "English", otherShort: "EN", soundOn: "Звук: вкл.", soundOff: "Звук: выкл.", friends: "Играете компанией в тестнете Zcash? Вот страница, которой пользуется каждый игрок.", navReal: "Настоящая игра из тестнета", navShort: "Из тестнета",
+  other: "English", otherShort: "EN", soundOn: "Звук: вкл.", soundOff: "Звук: выкл.", friends: "Играешь по-настоящему, в тестнете Zcash? Открой страницу игрока.", navReal: "Настоящая игра из тестнета", navShort: "Из тестнета",
   title: "Мафия, где ведущий тоже под подозрением.",
-  lead: "Найди мафию среди пяти игроков. Потом реши, жульничал ли ведущий. Его обещание записано в блок ещё до раздачи карт, поэтому обман оставляет след.",
+  lead: "Сыграй в мафию против пяти ботов. Потом суди ведущего: честно ли он сдал карты и посчитал голоса? Ещё до раздачи он связан своим секретом, поэтому обман можно доказать.",
   start: "Сесть за стол", crooked: "Сыграть против жулика", card: "Твоя карта:", cards: { any: "Любая", detective: "Комиссар", mafia: "Мафия" }, practice: "Учебный стол: сеть имитируется в твоём браузере. Подписи и проверка настоящие. Партия длится около двух минут.",
   score: "Игр: {games}. Побед: {won}. Ведущий угадан: {right}.",
   how1: "Ведущий связан обещанием", how1text: "Ролей ещё нет, а ведущий уже публикует хеш своего секрета. Раздачу решит будущий блок.",
   how2: "Письма запечатаны", how2text: "Роль и голос идут зашифрованными сообщениями Zcash. Посторонний видит только, что кто-то что-то отправил.",
-  how3: "Всё раскрывается", how3text: "После игры ведущий публикует секрет и ключ просмотра. Любой может повторить каждый ход. Отказался? Значит, есть что скрывать.",
-  logTitle: "За столом", chainTitle: "Что видят посторонние", chainText: "Каждая точка это защищённая транзакция. Ни отправителя, ни суммы, ни сообщения.",
+  how3: "Всё раскрывается", how3text: "После игры ведущий публикует секрет и ключ просмотра. Любой может повторить каждый ход. Если откажется, доказательств не будет, но отказ увидят все.",
+  logTitle: "За столом", chainTitle: "Что видят посторонние", chainText: "В Zcash каждая точка была бы защищённой транзакцией: ни отправителя, ни суммы, ни сообщения. За этим столом сеть имитируется.",
   names: ["Ада", "Борис", "Клара", "Дан", "Эмир"], me: "Ты", meToo: "ты", votedMe: "Стол решил. Ты выбываешь.", suspectsMe: "Подозреваю тебя.", votedForMe: "Голос против тебя.", next2: "К столу", you: "это ты", block: "блок {n}",
   locked: "Обещаю играть честно. Моё обещание в блоке {block}: {hash}…",
   dealt: "Роли розданы. Открой свою и никому не показывай.",
@@ -72,7 +72,7 @@ ru: {
     checkedBad: "Моя проверка: {who} мафия.", checkedGood: "Моя проверка: {who} не мафия.", suspects: "Подозреваю: {who}.", trusts: "Верю: {who}.", trustsMe: "Верю тебе.", whyAccused: "Обвинение против меня ложное.", whyChecked: "Верю, что {who} говорит правду.", whyCheckedMe: "Верю тебе.", whyAgree: "{who} дело говорит.", whyAgreeMe: "Ты дело говоришь.", whyVote: "Голоса не сошлись.", whyWrong: "Обвинение было ложным, {who} не мафия.", whyWrongMe: "Обвинение против тебя было ложным.", silent: "Мне нечего сказать.", denies: "Это ложь. Я не мафия.",
   speak: "Твоё слово.", sSuspect: "Подозреваю…", sTrust: "Верю…", sBad: "Моя проверка: мафия…", sGood: "Моя проверка: не мафия…", bluff: "Ты не комиссар, так что «моя проверка» будет блефом. Блефовать можно.", sNothing: "Промолчать", about: "{what} Выбери игрока.", back: "Назад",
   vote: "Кого выгнать?", nobody: "Никого", votedFor: "Голос против: {who}.", votedNone: "Голос: никого.", mine: "твой голос: {who}", mineNone: "твой голос: никто",
-  counts: "Ведущий насчитал: {counts}.", compare: "Сравни два столбца. Один голос переехал из строки в строку? Мафия соврала о своём. Переехали два или больше? Ведущий соврал о счёте.", target: "Против", byHost: "Насчитал ведущий", byVoices: "Говорят игроки", sayVote: "Скажи, за кого твой голос. Врать можно, но стол всё сравнит.", truth: "Правда: {who}", accuse: "Ведущий врёт. Открыть книги!", accused: "Ведущий обязан открыть книги. Стол доигрывает до конца…", next: "Следующая ночь", finish: "Узнать итог",
+  counts: "Ведущий насчитал: {counts}.", compare: "Столбцы сходятся? Если один голос стоит в другой строке, мафия соврала о своём голосе. Если два или больше, ведущий соврал о счёте.", target: "Против", byHost: "Насчитал ведущий", byVoices: "Говорят игроки", sayVote: "Скажи, за кого твой голос. Врать можно, но стол всё сравнит.", truth: "Правда: {who}", accuse: "Ведущий врёт. Открыть книги!", accused: "Ведущий обязан открыть книги. Стол доигрывает до конца…", next: "Следующая ночь", finish: "Узнать итог",
   dead: "Ты вне игры. Досмотри или перейди к концу.", watch: "Смотреть дальше", skip: "Сразу к концу", out: "вне игры",
   townWins: "Победил город.", mafiaWins: "Победила мафия.", drawWins: "Ничья.", youWon: "Победа твоя.", youLost: "Это поражение.",
   ask: "Книги открыты. Что сделал ведущий?", askText: "Всё нужное ниже. Проверка смотрит на то же самое.", proofPromise: "1. Обещание", proofVotes: "2. Голоса", proofAnswers: "3. Ночные ответы тебе", noAnswers: "Ответы получает только комиссар.", told: "Ночь {n}: ведущий ответил, что {who} мафия. На карте: {card}.", toldNot: "Ночь {n}: ведущий ответил, что {who} не мафия. На карте: {card}.", dayN: "День {n}",
@@ -86,7 +86,7 @@ ru: {
     check: "Ведущий соврал комиссару. Проверка: {about}, и ответ не совпадает с картой." },
   clue: "Как это можно было понять: ", clueRole: "два хеша не совпали.", clueVote: "в день {n} счёт ведущего разошёлся со словами игроков, голосов: {k}. Один лжец это мафия, больше одного это ведущий.",
   clueBad: "ответ про игрока ({about}) не совпал с картой.", clueHidden: "в этот раз никак. Такую ложь видит только проверка.", clueFair: "все голоса, ответы и хеши сошлись.",
-  passed: "Пройдено проверок: {n}", again: "Сыграть ещё", file: "Сохранить файл игры", real: "Настоящая игра в тестнете Zcash",
+  passed: "Пройдено проверок: {n}", again: "Сыграть ещё", file: "Сохранить файл игры", mineAudit: "Разобрать эту партию на странице проверки", real: "Как ведущего поймали в тестнете Zcash",
   noKeys: "Этот браузер не умеет создавать ключи Ed25519. Открой страницу в свежем Chrome, Firefox или Safari.", broken: "Что-то сломалось. Начни новую игру." } };
 
 const $ = id => document.getElementById(id);
@@ -156,9 +156,9 @@ function drawSeats(choose) {
     return b;
   }));
 }
-function actions(build) {
+function actions(build, again) { // `again`: only redrawn, for example in the other language
   acting = build; $("act").replaceChildren(...(build ? build() : []));
-  if (build) $("act").scrollIntoView({ block: "nearest", behavior: calm || quick ? "auto" : "smooth" });
+  if (build && !again) $("act").scrollIntoView({ block: "nearest", behavior: calm || quick ? "auto" : "smooth" });
 }
 const button = (key, fn, main) => { const b = el("button", t(key), main ? "main" : ""); b.onclick = fn; return b; };
 const row = (...items) => { const r = el("div", "", "row"); r.append(...items); return r; };
@@ -314,7 +314,7 @@ async function ending() {
   drawSeats(null);
   const guess = accused ? "cheat" : await new Promise(done => actions(() => { const box = el("div", "", "ask");
     box.append(el("p", t(won ? "youWon" : "youLost")), el("h2", t("ask")), el("p", t("askText")), evidence(hashes),
-      row(button("fair", () => done("fair")), ...Engine.CHEATS.filter(c => c !== "check" || told.length || g.tricked === c).map(c => button("guess." + c, () => done(c))))); return [box]; }));
+      row(button("fair", () => done("fair")), ...Engine.CHEATS.map(c => button("guess." + c, () => done(c))))); return [box]; }));
   fast = false;
   const audit = await ShieldedMafia.verify(g.transcript()), clean = audit.checks.every(c => c.ok);
   let shown = quick ? audit.checks.length : 0;
@@ -337,12 +337,13 @@ async function ending() {
     head.append(el("strong", t(title, { n: accused })),
       el("p", clean ? (accused ? t("falseText") + " " : "") + t("fairText", { n: audit.checks.length }) : t("trick." + trick, v)),
       ...(clean && !accused ? [] : [el("p", t("clue") + t(clue, { ...v, ...mismatch }), "clue")]), ...(trick === "role" ? [hashes()] : []));
-    const link = el("a", t("real"), "button"); link.href = "audit.html#latest";
+    const link = el("a", t("real"), "button"); link.href = "audit.html#lied-chain";
+    const mineLink = button("mineAudit", () => { try { sessionStorage.setItem("sm-game", JSON.stringify(g.transcript())); location.href = "audit.html#mine"; } catch { save.click(); } });
     const save = button("file", () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(g.transcript(), null, 1)], { type: "application/json" }));
       a.download = `game-${g.id}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
     const rest = el("details"); rest.append(el("summary", t("passed", { n: audit.checks.filter(c => c.ok).length })), list(audit.checks.filter(c => c.ok)));
     const mine = hunches.map(h => el("p", t(g.roles[h.seat] === "mafia" ? "hunchYes" : "hunchNo", { n: h.n, who: name(h.seat), card: t(g.roles[h.seat]) }), "hunch"));
-    box.append(head, ...(mine.length ? [el("p", t("hunches"), "hunch"), ...mine] : []), ...(clean ? [] : [list(audit.checks.filter(c => !c.ok))]), rest, row(button("again", () => begin(), true), link, save)); return [box];
+    box.append(head, ...(mine.length ? [el("p", t("hunches"), "hunch"), ...mine] : []), ...(clean ? [] : [list(audit.checks.filter(c => !c.ok))]), rest, row(button("again", () => begin(), true), mineLink, link, save)); return [box];
   });
   $("verdict").scrollIntoView({ block: "center", behavior: calm || quick ? "auto" : "smooth" });
 }
@@ -388,7 +389,7 @@ function draw() {
   $("score").hidden = !stats; if (stats) $("score").textContent = t("score", stats);
   if ($("game").hidden) return;
   if (hostSays) $("says").textContent = t(hostSays[0], fill(hostSays[1]));
-  drawSeats(); drawLog(); drawChain(); if (acting) actions(acting);
+  drawSeats(); drawLog(); drawChain(); if (acting) actions(acting, true);
 }
 $("lang").onclick = () => { lang = lang === "en" ? "ru" : "en"; store.set("lang", lang); draw(); };
 $("sound").onclick = () => { sound = !sound; store.set("sound", sound); draw(); tone([523, 659]); };

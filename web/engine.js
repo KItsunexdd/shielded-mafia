@@ -117,7 +117,7 @@
 
     async close() {
       this.mineTo(this.end);
-      const { acts } = await M.collect(this.records, this.id, this.phase, this.end, this.alive, this.roster);
+      const { acts } = await M.collect(this.records, this.id, this.phase, this.end - WINDOW, this.end, this.alive, this.roster);
       let out, answers = {}, counts = null;
       if (this.phase[0] === "N") {
         ({ out, answers } = await M.nightResult(this.seed, this.phase, this.roles, this.alive, acts));
