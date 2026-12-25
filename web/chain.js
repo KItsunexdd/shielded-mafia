@@ -4,7 +4,7 @@
   const O = root.Orchard || require("./orchard.js"),
     M = root.ShieldedMafia || require("./verify.js");
   const NODE = "https://zcash-testnet.chainsafe.dev/cash.z.wallet.sdk.rpc.CompactTxStreamer/"; // lightwalletd over gRPC-web
-  const SECOND = "https://api.testnet.cipherscan.app/api/"; // another operator, asked about every block
+  const SECOND = "https://api.testnet.zecblock.com/v1/"; // another operator, asked about every block
   const BEFORE = 100,
     STEP = 100,
     SEARCH = 3000; // blocks; the audit command starts 1000 blocks early, a page has less patience
@@ -126,7 +126,7 @@
       for (const [n, v] of fields((await call("GetTransaction", field(3, [...hash]), 1))[0])) if (n === 1) return v;
     };
     const second = async () =>
-      O.unhex((await (await fetch(`${SECOND}tx/${want}/raw`, { signal: AbortSignal.timeout(15000) })).json()).hex);
+      O.unhex((await (await fetch(`${SECOND}transactions/${want}/raw`, { signal: AbortSignal.timeout(15000) })).json()).data.hex);
     let newer = false; // one server's word is not enough to skip a transaction
     for (const ask of [first, second])
       try {
@@ -162,9 +162,10 @@
       try {
         if (!heard.has(block.height)) {
           const old = await kept("block/" + block.hash),
-            answer = old || (await fetch(`${SECOND}block/${block.height}`, { signal: AbortSignal.timeout(8000) }));
+            answer = old || (await fetch(`${SECOND}blocks/${block.height}`, { signal: AbortSignal.timeout(8000) }));
           if (!answer.ok) throw new Error("no block");
-          const { hash, transactions } = await answer.json();
+          const body = await answer.json(),
+            { hash, transactions } = old ? body : body.data;
           if (!old && hash === block.hash) keep("block/" + hash, JSON.stringify({ hash, transactions }));
           heard.set(block.height, { hash, transactions });
         }
