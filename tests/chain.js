@@ -77,19 +77,21 @@ function servers(lie = {}) {
       return reply(
         field(1, Buffer.from(bytes[Buffer.from(options.body).subarray(7).reverse().toString("hex")], "hex")),
       );
-    const tx = /tx\/(\w+)\/raw$/.exec(url);
-    if (tx) return json({ hex: (lie.both ? bytes : raws)[tx[1]] });
-    const h = +/block\/(\d+)$/.exec(url)[1];
+    const tx = /transactions\/(\w+)\/raw$/.exec(url);
+    if (tx) return json({ data: { hex: (lie.both ? bytes : raws)[tx[1]] } });
+    const h = +/blocks\/(\d+)$/.exec(url)[1];
     if (lie.silent) return { ok: false, status: 429 };
     return json({
-      hash: lie.fork === h ? hashOf(1) : hashOf(h),
-      transactions: [
-        { txid: hashOf(h), is_coinbase: true, has_ironwood: true },
-        { txid: hashOf(h + 1), has_orchard: false, has_ironwood: false },
-        ...Object.keys(raws)
-          .filter(id => heights[id] === h)
-          .map(txid => ({ txid, has_ironwood: true })),
-      ],
+      data: {
+        hash: lie.fork === h ? hashOf(1) : hashOf(h),
+        transactions: [
+          { txid: hashOf(h), is_coinbase: true, has_ironwood: true },
+          { txid: hashOf(h + 1), has_orchard: false, has_ironwood: false },
+          ...Object.keys(raws)
+            .filter(id => heights[id] === h)
+            .map(txid => ({ txid, has_ironwood: true })),
+        ],
+      },
     });
   };
 }

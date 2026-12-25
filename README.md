@@ -107,7 +107,7 @@ The price is time: a phase waits for blocks. On a private server the game would 
 
 - **Zcash:** memos are encrypted, records can't be edited later, order and block times are public.
 - **This app:** fair dealing, honest counting and the audit. Players sign ballots with an Ed25519 key that stays in their browser, so the host can't vote for them. Scripted and AI seats are run by the host, so their votes are only as honest as it is. The host signs every memo with one key. The promise fixes it and the bot's first message names it, so a player who was told a lie holds proof of it.
-- **Third parties:** we rely on `testnet.zec.rocks` for chain data. Set `ZCASH_SERVER` (for example to `zebra://127.0.0.1:18232`) to use your own node instead. The audit page and the judging page read blocks from `zcash-testnet.chainsafe.dev`, compute each transaction's id from its bytes, and check that CipherScan, a second operator, lists the same shielded transactions in the same blocks. They talk to nobody else.
+- **Third parties:** we rely on `testnet.zec.rocks` for chain data. Set `ZCASH_SERVER` (for example to `zebra://127.0.0.1:18232`) to use your own node instead. The audit page and the judging page read blocks from `zcash-testnet.chainsafe.dev`, compute each transaction's id from its bytes, and check that ZecBlock (formerly CipherScan), a second operator, lists the same shielded transactions in the same blocks. They talk to nobody else.
 
 ### What the audit proves
 
